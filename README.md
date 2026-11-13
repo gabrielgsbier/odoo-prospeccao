@@ -8,6 +8,7 @@
 ![Odoo 19](https://img.shields.io/badge/Odoo-19-714B67?logo=odoo&logoColor=white)
 ![Sem dependências](https://img.shields.io/badge/depend%C3%AAncias-nenhuma-22c55e)
 ![Custo](https://img.shields.io/badge/custo%20extra-zero-22c55e)
+![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
 
 <img src="docs/resultados.png" alt="Tela de resultados" width="820">
 
@@ -84,6 +85,10 @@ prospeccao/                cliente da API JSON-2, perfis e duplicados
 ```
 
 Python puro, só biblioteca padrão: nada para instalar além do Python.
+
+## Licença
+
+[MIT](LICENSE): use, adapte e distribua à vontade, mantendo o aviso de autoria.
 
 ---
 
