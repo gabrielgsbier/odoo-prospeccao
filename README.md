@@ -1,46 +1,96 @@
-# Prospecção de leads para o Odoo
+<div align="center">
 
-Todo dia, empresas novas no seu CRM do Odoo 19, com a dor provável, a
-mensagem pronta de WhatsApp e e-mail e uma atividade "Primeiro contato" para
-o vendedor. **Sem custo**: quem pesquisa é o Claude do seu computador, pela sua
-assinatura. **Sem customizar o Odoo**: usa só a API aberta do Odoo 19 (a
-documentação de cada base fica em `<sua base>/doc`) e o que o CRM já tem.
+# Prospecção para o Odoo
 
-## Começar (um clique)
+**Todo dia de manhã, empresas novas no seu CRM, já com a dor provável e a mensagem pronta.**
 
-1. Precisa do Python 3 (https://www.python.org/downloads/; no Windows marque
-   "Add python.exe to PATH").
-2. Clique em **Iniciar.bat** (Mac/Linux: `./iniciar.sh`). Abre no navegador.
-3. **Conexão**: o endereço da base e uma chave de API do Odoo (Preferências,
-   Segurança da conta, Nova chave de API). Use um usuário com acesso de vendas.
-4. **Perfis**: o que buscar (segmento, cidade, o que você vende, sinais de
-   dor, informações que quer receber, quantos por dia, vendedor).
-5. **Agendar**: copie o texto e crie a tarefa no app Claude (todo dia, 6h).
-6. **Resultados**: o que chegou, com link para abrir no Odoo.
+![Python 3](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
+![Odoo 19](https://img.shields.io/badge/Odoo-19-714B67?logo=odoo&logoColor=white)
+![Sem dependências](https://img.shields.io/badge/depend%C3%AAncias-nenhuma-22c55e)
+![Custo](https://img.shields.io/badge/custo%20extra-zero-22c55e)
 
-## O que entra no Odoo
+<img src="docs/resultados.png" alt="Tela de resultados" width="820">
 
-Oportunidade (ou lead) com nome, telefone, e-mail, site, cidade e estado;
-estrelas = nota de 1 a 3; o marcador do perfil; vendedor; na descrição: por
-que combina, a dor com a evidência, as mensagens, o link do WhatsApp com a
-mensagem pronta e as fontes; e a atividade "Primeiro contato" para hoje.
-Empresa repetida (mesmo site, telefone ou nome na mesma cidade) não entra: o
-código confere, não a IA.
+</div>
 
-## Peças
+## O que é
 
-| Arquivo | Para quê |
+Uma tela local que transforma o Claude do seu computador num **pesquisador de clientes**
+para o CRM do Odoo 19. Você diz o que vende e quem quer encontrar. Todo dia ele busca
+empresas na web e cria as oportunidades no Odoo, prontas para o vendedor ligar.
+
+- 🔎 **Encontra** empresas do segmento e da cidade que você escolheu.
+- 🎯 **Qualifica** pelos sinais de dor que importam para você (pedido pelo WhatsApp, sem site, vende por representantes...).
+- 📨 **Entrega no CRM** com nota de 1 a 3 estrelas, mensagem pronta e a atividade "Primeiro contato".
+
+**Sem custo extra:** a pesquisa roda na sua assinatura do Claude.
+**Sem customizar o Odoo:** só a API JSON-2 que já vem no Odoo 19.
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    A["🖥️ Tela local<br/>perfis de busca"] --> B["🤖 Claude<br/>tarefa diária às 6h"]
+    B --> C["🌐 Web<br/>site, redes, avaliações"]
+    C --> B
+    B --> D["🐍 cli.py<br/>tira duplicados"]
+    D --> E["🟣 Odoo 19<br/>API JSON-2"]
+    E --> F["✅ Oportunidade<br/>+ dor + mensagem + atividade"]
+```
+
+A IA pesquisa e escreve. O código confere duplicados (mesmo site, telefone ou nome na
+cidade) e fala com o Odoo, então nada entra repetido.
+
+## Instalar em 1 minuto
+
+1. Tenha o [Python 3](https://www.python.org/downloads/) (no Windows, marque *Add python.exe to PATH*).
+2. Baixe o projeto:
+   ```bash
+   git clone https://github.com/gabrielgsbier/odoo-prospeccao.git
+   ```
+3. Abra com dois cliques em **`Iniciar.bat`** (Mac/Linux: `./iniciar.sh`). O navegador abre sozinho.
+4. Siga as quatro abas da tela:
+
+| | |
 |---|---|
-| `Iniciar.bat`, `app.py`, `web/` | A tela local (só em 127.0.0.1) |
-| `cli.py` | Os comandos que a rotina usa (`perfis`, `enviar`, `testar`) |
-| `ROTINA.md` | O passo a passo que o Claude segue todo dia |
-| `prospeccao/` | Conexão com o Odoo, perfis e regras de duplicado |
-| `dados/`, `saida/` | Sua conexão, seus perfis e o histórico (fora do Git) |
+| **1. Conexão**<br/>Endereço da base e uma chave de API. Só isso.<br/><img src="docs/conexao.png" width="400"> | **2. Perfis**<br/>Segmento, cidade, o que você vende e os sinais de dor.<br/><img src="docs/perfis.png" width="400"> |
+| **3. Agendar**<br/>Copie o texto e crie a tarefa diária no app Claude.<br/><img src="docs/agendar.png" width="400"> | **4. Resultados**<br/>O que chegou no Odoo, com link para abrir.<br/><img src="docs/resultados.png" width="400"> |
 
-## Cuidados
+> A chave de API sai do Odoo em **Preferências → Segurança da conta → Nova chave de API**.
+> Use um usuário com acesso de vendas.
 
-- A chave de API fica em `dados/config.json`, só neste computador.
-- O app Claude precisa estar aberto no horário; fechado, roda quando abrir.
-- Envio de WhatsApp é sempre um clique do vendedor: automático, ou paga a API
-  oficial, ou arrisca bloquear o número.
-- LGPD: só empresas; toda mensagem termina oferecendo parar de receber.
+## O que chega no Odoo
+
+Cada empresa vira uma oportunidade com nome, telefone, e-mail, site e cidade, as estrelas,
+o marcador do perfil e o vendedor. A descrição traz por que combina, a dor com a evidência,
+a mensagem de WhatsApp e de e-mail, o link `wa.me` com o texto pronto e as fontes.
+Para o vendedor, fica uma atividade **Primeiro contato** para hoje.
+
+## Privacidade
+
+- 🔒 A chave fica só no seu computador, em `dados/` (fora do Git).
+- 🏠 A tela atende só em `127.0.0.1`.
+- ✋ Nenhuma mensagem sai sozinha: o envio é sempre um clique do vendedor.
+- ⚖️ Só empresas, e toda mensagem oferece parar de receber (LGPD).
+
+## Estrutura
+
+```
+Iniciar.bat / iniciar.sh   um clique para abrir
+app.py + web/              a tela local
+cli.py                     comandos que a rotina diária usa
+ROTINA.md                  o passo a passo que o Claude segue
+prospeccao/                cliente da API JSON-2, perfis e duplicados
+```
+
+Python puro, só biblioteca padrão: nada para instalar além do Python.
+
+---
+
+<div align="center">
+
+Feito por **Gabriel Giuseppe Sahina Bier**
+
+[![GitHub](https://img.shields.io/badge/GitHub-gabrielgsbier-181717?logo=github)](https://github.com/gabrielgsbier)
+
+</div>
