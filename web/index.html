@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prospecção</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo">P</span><div><b>Prospecção</b><small>leads para o Odoo</small></div></div>
+    <nav>
+      <button data-tela="conexao" class="on"><i>1</i>Conexão</button>
+      <button data-tela="perfis"><i>2</i>Perfis</button>
+      <button data-tela="agendar"><i>3</i>Agendar</button>
+      <button data-tela="resultados"><i>4</i>Resultados</button>
+    </nav>
+    <div class="status" id="status"><span class="dot"></span><span id="status-txt">Sem conexão</span></div>
+  </aside>
+
+  <main>
+    <!-- ============================ CONEXAO ============================ -->
+    <section data-tela="conexao" class="tela on">
+      <header><h1>Conexão com o Odoo</h1><p>O endereço da sua base e uma chave de API. Só isso.</p></header>
+      <div class="card">
+        <label>Endereço da base<input id="c-url" placeholder="https://suaempresa.odoo.com" autocomplete="off"></label>
+        <label>Chave de API<input id="c-chave" type="password" placeholder="Cole a chave aqui" autocomplete="off">
+          <small id="c-chave-ok"></small></label>
+        <div class="acoes"><button class="btn" id="c-salvar">Salvar e testar</button></div>
+        <ul class="passos" id="c-passos"></ul>
+      </div>
+      <div class="card dica">
+        <b>Onde pego a chave de API?</b>
+        <ol>
+          <li>No Odoo, clique no seu nome (canto de cima) e em <b>Preferências</b>.</li>
+          <li>Aba <b>Segurança da conta</b>, <b>Nova chave de API</b>. Dê um nome, como "Prospecção".</li>
+          <li>Copie a chave e cole acima. Ela aparece uma vez só.</li>
+        </ol>
+        <small>Use um usuário com acesso de vendas. A chave fica só neste computador, em <code>dados/config.json</code>.</small>
+      </div>
+    </section>
+
+    <!-- ============================ PERFIS ============================ -->
+    <section data-tela="perfis" class="tela">
+      <header class="linha"><div><h1>Perfis de prospecção</h1><p>O que buscar todo dia. Um perfil por tipo de cliente.</p></div>
+        <button class="btn" id="p-novo">Novo perfil</button></header>
+      <div id="p-lista" class="grade"></div>
+
+      <div class="card" id="p-form" hidden>
+        <div class="linha"><h2 id="p-titulo">Novo perfil</h2><label class="chave"><input type="checkbox" id="p-ativo" checked><span>Ativo</span></label></div>
+        <div class="col2">
+          <label>Nome do perfil<input id="p-nome" placeholder="Atacado em Curitiba"></label>
+          <label>Cidade<input id="p-cidade" placeholder="Curitiba - PR"></label>
+        </div>
+        <label>Segmento: que tipo de empresa buscar<input id="p-segmento" placeholder="distribuidoras e atacadistas de alimentos"></label>
+        <label>O que você vende e quais dores resolve<textarea id="p-oferta" rows="3" placeholder="Sistema de gestão com vendas, estoque e WhatsApp juntos. Acaba com pedido redigitado e estoque que não bate."></textarea></label>
+
+        <div class="grupo"><b>Sinais de dor para procurar</b><small>A rotina busca evidência destes sinais no site, nas redes e nas avaliações.</small>
+          <div class="chips" id="p-sinais"></div>
+          <input id="p-sinais-extra" placeholder="Outro sinal, em palavras suas (opcional)"></div>
+
+        <div class="grupo"><b>Informações que quero receber</b><div class="chips" id="p-trazer"></div></div>
+        <div class="grupo"><b>Porte das empresas</b><div class="chips" id="p-portes"></div></div>
+        <label>Cliente ideal e quem evitar (opcional)<textarea id="p-ideal" rows="2" placeholder="Com vendedores ou representantes. Fora: grandes redes e franquias."></textarea></label>
+
+        <div class="col3">
+          <label>Quantos por dia<input id="p-quantidade" type="number" min="1" max="50" value="5"></label>
+          <label>Vendedor que recebe<select id="p-vendedor"><option value="">Quem é dono da chave</option></select></label>
+          <label>Marcador no Odoo<input id="p-marcador" value="IA-Prospecção"></label>
+        </div>
+        <label>Entra no Odoo como<select id="p-tipo">
+          <option value="opportunity">Oportunidade no funil</option>
+          <option value="lead">Lead para qualificar (precisa dos Leads ligados no CRM)</option></select></label>
+        <div class="acoes"><button class="btn" id="p-salvar">Salvar perfil</button>
+          <button class="btn ghost" id="p-cancelar">Cancelar</button>
+          <button class="btn perigo" id="p-apagar" hidden>Apagar</button></div>
+      </div>
+    </section>
+
+    <!-- ============================ AGENDAR ============================ -->
+    <section data-tela="agendar" class="tela">
+      <header><h1>Rodar todo dia</h1><p>Quem pesquisa é o Claude do seu computador, pela sua assinatura. Sem custo extra.</p></header>
+      <div class="card">
+        <ol class="numerada">
+          <li>No app <b>Claude</b>, abra <b>Tarefas agendadas</b> e clique em <b>Nova tarefa</b>.</li>
+          <li>Nome: <b>Prospecção diária</b>. Quando: <b>todo dia, 06:00</b>.</li>
+          <li>Instruções: cole o texto abaixo.</li>
+          <li>Na primeira vez, o app pede para liberar a busca na web, a leitura de páginas e o <code>python</code>: libere para esta tarefa.</li>
+        </ol>
+        <div class="copiar"><pre id="a-prompt"></pre><button class="btn" id="a-copiar">Copiar</button></div>
+        <small>O app precisa estar aberto às 6h. Fechado, a tarefa roda quando ele abrir.</small>
+      </div>
+    </section>
+
+    <!-- ============================ RESULTADOS ============================ -->
+    <section data-tela="resultados" class="tela">
+      <header class="linha"><div><h1>Resultados</h1><p>O que a rotina mandou para o Odoo.</p></div>
+        <button class="btn ghost" id="r-atualizar">Atualizar</button></header>
+      <div class="kpis" id="r-kpis"></div>
+      <div class="col2 topo">
+        <div class="card"><h2>Últimas oportunidades</h2><div id="r-recentes" class="lista"></div></div>
+        <div class="card"><h2>Execuções</h2><div id="r-execucoes" class="lista"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="aviso" id="aviso" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

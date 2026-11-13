@@ -1,0 +1,6 @@
+# Conexao (chave de API), perfis e historico: ficam so' nesta maquina.
+dados/
+saida/
+.env
+__pycache__/
+*.pyc
