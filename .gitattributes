@@ -1,0 +1,4 @@
+# Windows abre o .bat so com CRLF; Mac/Linux rodam o .sh so com LF.
+*.bat text eol=crlf
+*.sh text eol=lf
+* text=auto
