@@ -262,7 +262,8 @@ def _decisor(empresa, cadastro):
         return decisor["name"], decisor.get("role") or ""
     if empresa.get("responsavel"):
         return empresa["responsavel"], ""
-    socios = (cadastro or {}).get("socios") or []
+    # Quem administra ha' mais tempo costuma ser quem fundou e decide.
+    socios = sorted((cadastro or {}).get("socios") or [], key=lambda s: s.get("desde") or "9999")
     for palavra in ("administrador", "titular", "presidente", "diretor", "sócio"):
         for socio in socios:
             if palavra in (socio.get("qualificacao") or "").lower():
@@ -286,7 +287,7 @@ def _valores(odoo, perfil, pronto, ids):
     if not telefone and (cadastro or {}).get("telefones"):
         telefone = cadastro["telefones"][0]
     whatsapp_de = empresa.get("whatsapp") or (empresa.get("phone") if receita.celular(empresa.get("phone")) else "")
-    return {
+    valores = {
         "type": perfil.get("tipo") or "opportunity",
         "name": empresa["company"].strip(),
         "partner_name": (cadastro or {}).get("razao_social") or empresa["company"].strip(),
@@ -302,11 +303,13 @@ def _valores(odoo, perfil, pronto, ids):
         "state_id": estado,
         "country_id": ids["brasil"],
         "priority": str(pronto["nota"]),
-        "user_id": perfil.get("vendedor_id") or False,
         "tag_ids": [[6, 0, [ids["marcador"]]]] if ids.get("marcador") else [],
         "source_id": ids.get("origem") or False,
         "description": ficha.montar(empresa, cadastro, pronto["checagens"], pronto["nota"], whatsapp_de),
     }
+    if perfil.get("vendedor_id"):  # sem vendedor no perfil: o Odoo poe o dono da chave
+        valores["user_id"] = perfil["vendedor_id"]
+    return valores
 
 
 def enviar(odoo, perfil, empresas, simular=False):

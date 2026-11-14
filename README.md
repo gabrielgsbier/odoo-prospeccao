@@ -65,7 +65,7 @@ Antes de enviar, `python cli.py conferir` mostra quem entra e por que as outras 
 
 | | |
 |---|---|
-| **1. Conexão**<br/>Endereço da base e uma chave de API. Só isso.<br/><img src="docs/conexao.png" width="400"> | **2. Perfis**<br/>Segmento, cidade, o que você vende e os sinais de dor.<br/><img src="docs/perfis.png" width="400"> |
+| **1. Conexão**<br/>Endereço da base e uma chave de API. Só isso.<br/><img src="docs/conexao.png" width="400"> | **2. Perfis**<br/>Segmento, cidade, sinais de dor, porte e CNAE da Receita.<br/><img src="docs/perfis.png" width="400"> |
 | **3. Agendar**<br/>Copie o texto e crie a tarefa diária no app Claude.<br/><img src="docs/agendar.png" width="400"> | **4. Resultados**<br/>O que chegou no Odoo, com link para abrir.<br/><img src="docs/resultados.png" width="400"> |
 
 > A chave de API sai do Odoo em **Preferências → Segurança da conta → Nova chave de API**.
