@@ -20,9 +20,10 @@ Uma tela local que transforma o Claude do seu computador num **pesquisador de cl
 para o CRM do Odoo 19. Você diz o que vende e quem quer encontrar. Todo dia ele busca
 empresas na web e cria as oportunidades no Odoo, prontas para o vendedor ligar.
 
-- 🔎 **Encontra** empresas do segmento e da cidade que você escolheu.
-- 🎯 **Qualifica** pelos sinais de dor que importam para você (pedido pelo WhatsApp, sem site, vende por representantes...).
-- 📨 **Entrega no CRM** com nota de 1 a 3 estrelas, mensagem pronta e a atividade "Primeiro contato".
+- 🔎 **Encontra** empresas do segmento e da cidade, no Google Maps, nos sites e nas redes.
+- 🏛️ **Confere na Receita Federal**: CNPJ ativo, cidade, porte, atividade (CNAE), abertura e **sócios**.
+- 🎯 **Qualifica** pelos sinais de dor que você escolheu, com a evidência e o link de onde viu.
+- 📨 **Entrega no CRM** uma ficha completa: quem decide, mensagem pronta, contatos, cadastro oficial e a atividade "Primeiro contato".
 
 **Sem custo extra:** a pesquisa roda na sua assinatura do Claude.
 **Sem customizar o Odoo:** só a API JSON-2 que já vem no Odoo 19.
@@ -32,15 +33,25 @@ empresas na web e cria as oportunidades no Odoo, prontas para o vendedor ligar.
 ```mermaid
 flowchart LR
     A["🖥️ Tela local<br/>perfis de busca"] --> B["🤖 Claude<br/>tarefa diária às 6h"]
-    B --> C["🌐 Web<br/>site, redes, avaliações"]
+    B --> C["🌐 Web<br/>Maps, sites, redes"]
     C --> B
-    B --> D["🐍 cli.py<br/>tira duplicados"]
+    B --> D["🐍 cli.py<br/>confere tudo"]
+    R["🏛️ Receita Federal<br/>CNPJ, sócios, CNAE"] --> D
     D --> E["🟣 Odoo 19<br/>API JSON-2"]
-    E --> F["✅ Oportunidade<br/>+ dor + mensagem + atividade"]
+    E --> F["✅ Oportunidade<br/>com ficha completa"]
 ```
 
-A IA pesquisa e escreve. O código confere duplicados (mesmo site, telefone ou nome na
-cidade) e fala com o Odoo, então nada entra repetido.
+**A IA pesquisa, o código confere.** Para cada empresa, o `cli.py`:
+
+| Confere | Como |
+|---|---|
+| CNPJ existe e está ativo | dígito verificador (inclusive o CNPJ alfanumérico) e consulta na Receita (BrasilAPI, com reserva na Minha Receita e na CNPJá) |
+| É do perfil | cidade, porte e atividade (CNAE) iguais aos do cadastro oficial |
+| É a mesma empresa | nome igual à razão social ou ao nome fantasia; se não, telefone igual ao da Receita ou CNPJ publicado no próprio site |
+| Não está no Odoo | mesmo CNPJ, outra filial, site, telefone ou nome na cidade |
+| Contato presta | DDD e formato do telefone, e-mail válido, site abrindo; o que falha não vai para os campos |
+
+Antes de enviar, `python cli.py conferir` mostra quem entra e por que as outras ficaram de fora.
 
 ## Instalar em 1 minuto
 
@@ -62,14 +73,18 @@ cidade) e fala com o Odoo, então nada entra repetido.
 
 ## O que chega no Odoo
 
-Cada empresa vira uma oportunidade com nome, telefone, e-mail, site e cidade, as estrelas,
-o marcador do perfil e o vendedor. A descrição traz por que combina, a dor com a evidência,
-a mensagem de WhatsApp e de e-mail, o link `wa.me` com o texto pronto e as fontes.
-Para o vendedor, fica uma atividade **Primeiro contato** para hoje.
+Os campos do CRM vêm preenchidos: empresa (razão social), quem decide e o cargo, telefone,
+e-mail, site, endereço completo com CEP, estado, estrelas, marcador, vendedor e a origem
+"Prospecção automática". Nas notas, a ficha:
+
+<div align="center"><img src="docs/ficha.png" alt="Ficha da empresa dentro da oportunidade no Odoo" width="640"></div>
+
+Para o vendedor, fica uma atividade **Primeiro contato** para hoje, com o nome de quem procurar.
 
 ## Privacidade
 
 - 🔒 A chave fica só no seu computador, em `dados/` (fora do Git).
+- 🏛️ Só dados públicos: o cadastro aberto da Receita traz nome e cargo dos sócios; CPF nunca entra.
 - 🏠 A tela atende só em `127.0.0.1`.
 - ✋ Nenhuma mensagem sai sozinha: o envio é sempre um clique do vendedor.
 - ⚖️ Só empresas, e toda mensagem oferece parar de receber (LGPD).
@@ -81,7 +96,10 @@ Iniciar.bat / iniciar.sh   um clique para abrir
 app.py + web/              a tela local
 cli.py                     comandos que a rotina diária usa
 ROTINA.md                  o passo a passo que o Claude segue
-prospeccao/                cliente da API JSON-2, perfis e duplicados
+prospeccao/odoo.py         cliente da API JSON-2 do Odoo
+prospeccao/receita.py      consulta e regras do CNPJ na Receita Federal
+prospeccao/leads.py        conferência, duplicados e criação no CRM
+prospeccao/ficha.py        a ficha que vai nas notas da oportunidade
 ```
 
 Python puro, só biblioteca padrão: nada para instalar além do Python.

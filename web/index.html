@@ -51,7 +51,7 @@
         <div class="linha"><h2 id="p-titulo">Novo perfil</h2><label class="chave"><input type="checkbox" id="p-ativo" checked><span>Ativo</span></label></div>
         <div class="col2">
           <label>Nome do perfil<input id="p-nome" placeholder="Atacado em Curitiba"></label>
-          <label>Cidade<input id="p-cidade" placeholder="Curitiba - PR"></label>
+          <label>Cidade<input id="p-cidade" placeholder="Curitiba - PR, São José dos Pinhais - PR"></label>
         </div>
         <label>Segmento: que tipo de empresa buscar<input id="p-segmento" placeholder="distribuidoras e atacadistas de alimentos"></label>
         <label>O que você vende e quais dores resolve<textarea id="p-oferta" rows="3" placeholder="Sistema de gestão com vendas, estoque e WhatsApp juntos. Acaba com pedido redigitado e estoque que não bate."></textarea></label>
@@ -61,7 +61,13 @@
           <input id="p-sinais-extra" placeholder="Outro sinal, em palavras suas (opcional)"></div>
 
         <div class="grupo"><b>Informações que quero receber</b><div class="chips" id="p-trazer"></div></div>
-        <div class="grupo"><b>Porte das empresas</b><div class="chips" id="p-portes"></div></div>
+        <div class="grupo"><b>Porte das empresas</b><small>Como está no cadastro da Receita Federal. Nenhum marcado = qualquer porte.</small>
+          <div class="chips" id="p-portes"></div></div>
+        <label>Atividades na Receita (CNAE), opcional
+          <input id="p-cnaes" placeholder="4639, 4637-1/07">
+          <small>Só entram empresas com uma destas atividades, principal ou secundária. Pode ser o começo do código: 4639 pega todo o atacado de alimentos. Vazio = o segmento decide.</small></label>
+        <label class="chave"><input type="checkbox" id="p-exigir" checked><span>Só empresas com CNPJ ativo e conferido na Receita (recomendado)</span></label>
+        <small class="nota">Com isto ligado, a empresa só entra se o CNPJ existir, estiver ativo, ficar na cidade do perfil e o nome bater. Desligado, entra sem CNPJ, marcada como "não conferida".</small>
         <label>Cliente ideal e quem evitar (opcional)<textarea id="p-ideal" rows="2" placeholder="Com vendedores ou representantes. Fora: grandes redes e franquias."></textarea></label>
 
         <div class="col3">

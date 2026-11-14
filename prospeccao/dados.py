@@ -73,7 +73,7 @@ PADRAO_PERFIL = {
     "nome": "", "ativo": True, "segmento": "", "cidade": "", "oferta": "", "cliente_ideal": "",
     "tipo": "opportunity", "portes": ["micro", "pequena"], "sinais": [], "sinais_extra": "",
     "trazer": ["telefone", "email", "site"], "quantidade": 5, "vendedor_id": None, "vendedor_nome": "",
-    "marcador": "IA-Prospecção",
+    "marcador": "IA-Prospecção", "exigir_cnpj": True, "cnaes": "",
 }
 
 
@@ -89,6 +89,8 @@ def salvar_perfil(dado):
     lista = perfis()
     dado = {chave: dado.get(chave, valor) for chave, valor in PADRAO_PERFIL.items()} | {"id": dado.get("id")}
     dado["quantidade"] = max(1, min(int(dado.get("quantidade") or 5), 50))
+    dado["exigir_cnpj"] = bool(dado.get("exigir_cnpj"))
+    dado["portes"] = ["media" if p == "grande" else p for p in dado.get("portes") or []]
     if not dado["id"]:
         dado["id"] = uuid.uuid4().hex[:8]
         lista.append(dado)

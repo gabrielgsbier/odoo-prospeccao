@@ -1,14 +1,16 @@
 """Comandos que a rotina diaria (Claude) usa. Ver ROTINA.md.
 
-  python cli.py perfis                         -> perfis ativos + empresas ja' no Odoo (JSON)
-  python cli.py enviar <perfil_id> <arquivo>   -> cria as oportunidades do arquivo JSON
-  python cli.py testar                         -> confere a conexao com o Odoo
+  python cli.py perfis                          -> perfis ativos + empresas ja' no Odoo (JSON)
+  python cli.py cnpj <numero> [perfil_id]       -> cadastro na Receita e se passa no perfil
+  python cli.py conferir <perfil_id> <arquivo>  -> confere o arquivo sem criar nada
+  python cli.py enviar <perfil_id> <arquivo>    -> confere e cria as oportunidades
+  python cli.py testar                          -> confere a conexao com o Odoo
 """
 
 import json
 import sys
 
-from prospeccao import ErroOdoo, conectar, dados, leads
+from prospeccao import ErroOdoo, conectar, dados, leads, receita
 
 
 def saida(valor):
@@ -16,9 +18,39 @@ def saida(valor):
     print(json.dumps(valor, ensure_ascii=False, indent=2))
 
 
+def _perfil(perfil_id):
+    perfil = dados.perfil(perfil_id)
+    if not perfil:
+        raise SystemExit(f"Perfil {perfil_id} não existe.")
+    return perfil
+
+
+def _empresas(arquivo):
+    with open(arquivo, encoding="utf-8") as aberto:
+        empresas = json.load(aberto)
+    if isinstance(empresas, dict):
+        empresas = empresas.get("leads") or empresas.get("empresas") or []
+    return empresas
+
+
+def cnpj(numero, perfil_id=None):
+    """Nao precisa do Odoo: so' a Receita."""
+    if not receita.valido(numero):
+        return {"cnpj": numero, "valido": False, "motivo": "dígito verificador errado: CNPJ digitado errado ou inventado"}
+    try:
+        cadastro = receita.consultar(numero)
+    except receita.SemResposta:
+        return {"cnpj": numero, "valido": True, "motivo": "a Receita não respondeu agora: tente de novo em 1 minuto"}
+    if cadastro is None:
+        return {"cnpj": receita.formatado(numero), "valido": True, "existe": False, "motivo": "não existe na Receita"}
+    return receita.resumo(cadastro, _perfil(perfil_id) if perfil_id else None) | {"valido": True, "existe": True}
+
+
 def main(argv):
     if not argv:
         raise SystemExit(__doc__)
+    if argv[0] == "cnpj" and len(argv) in (2, 3):
+        return saida(cnpj(*argv[1:]))
     try:
         odoo = conectar()
         if argv[0] == "testar":
@@ -32,16 +64,11 @@ def main(argv):
                 p["portes_texto"] = [leads.PORTES.get(t, t) for t in p.get("portes", [])]
             saida({"perfis": ativos, "nomes_conhecidos": sorted(n.split("|")[0] for n in conhecido["nomes"])[:3000],
                    "sites_conhecidos": sorted(conhecido["sites"])[:3000]})
-        elif argv[0] == "enviar" and len(argv) == 3:
-            perfil = dados.perfil(argv[1])
-            if not perfil:
-                raise SystemExit(f"Perfil {argv[1]} não existe.")
-            with open(argv[2], encoding="utf-8") as arquivo:
-                empresas = json.load(arquivo)
-            if isinstance(empresas, dict):
-                empresas = empresas.get("leads") or empresas.get("empresas") or []
-            resultado = leads.enviar(odoo, perfil, empresas)
-            dados.registrar_execucao(perfil, resultado, argv[2])
+        elif argv[0] in ("conferir", "enviar") and len(argv) == 3:
+            perfil = _perfil(argv[1])
+            resultado = leads.enviar(odoo, perfil, _empresas(argv[2]), simular=argv[0] == "conferir")
+            if argv[0] == "enviar":
+                dados.registrar_execucao(perfil, resultado, argv[2])
             saida(resultado)
         else:
             raise SystemExit(__doc__)

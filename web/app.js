@@ -113,6 +113,8 @@ function editar(perfil) {
   $("p-quantidade").value = p.quantidade || 5;
   $("p-marcador").value = p.marcador || "";
   $("p-tipo").value = p.tipo || "opportunity";
+  $("p-cnaes").value = p.cnaes || "";
+  $("p-exigir").checked = p.exigir_cnpj !== false;
   $("p-vendedor").value = p.vendedor_id || "";
   chips("p-sinais", ESTADO.opcoes.sinais, p.sinais || []);
   chips("p-trazer", ESTADO.opcoes.trazer, p.trazer || []);
@@ -133,6 +135,7 @@ $("p-salvar").addEventListener("click", async () => {
     cliente_ideal: $("p-ideal").value.trim(), sinais: lidos("p-sinais"), sinais_extra: $("p-sinais-extra").value.trim(),
     trazer: lidos("p-trazer"), portes: lidos("p-portes"), quantidade: Number($("p-quantidade").value) || 5,
     marcador: $("p-marcador").value.trim(), tipo: $("p-tipo").value,
+    cnaes: $("p-cnaes").value.trim(), exigir_cnpj: $("p-exigir").checked,
     vendedor_id: vendedor.value ? Number(vendedor.value) : null,
     vendedor_nome: vendedor.value ? vendedor.selectedOptions[0].textContent : "",
   };
@@ -170,6 +173,7 @@ $("a-copiar").addEventListener("click", async () => {
 });
 
 /* ------------------------------ resultados ------------------------------ */
+const motivos = (e) => e.pulados.map((p) => `${p.empresa || "?"}: ${p.motivo}`).join("\n") || "Nenhuma pulada";
 const estrelas = (n) => "★".repeat(Number(n) || 0) + "☆".repeat(3 - (Number(n) || 0));
 
 async function carregarResultados() {
@@ -181,17 +185,17 @@ async function carregarResultados() {
     const soma = (lista, campo) => lista.reduce((t, e) => t + (e[campo] || []).length, 0);
     $("r-kpis").innerHTML = `
       <div class="kpi"><span>Criadas hoje</span><b>${soma(deHoje, "criados")}</b></div>
-      <div class="kpi"><span>Puladas hoje (já existiam)</span><b>${soma(deHoje, "pulados")}</b></div>
+      <div class="kpi"><span>Puladas hoje (repetidas ou reprovadas)</span><b>${soma(deHoje, "pulados")}</b></div>
       <div class="kpi"><span>Criadas no total</span><b>${soma(execucoes, "criados")}</b></div>`;
     $("r-recentes").innerHTML = recentes.length ? recentes.map((l) => `
       <div class="item"><div>${esc(l.name)} <span class="estrelas">${estrelas(l.priority)}</span>
-        <small>${esc(l.city || "")}${l.phone ? " · " + esc(l.phone) : ""} · ${esc(l.stage)}</small></div>
+        <small>${esc(l.city || "")}${l.contact_name ? " · " + esc(l.contact_name) : ""}${l.phone ? " · " + esc(l.phone) : ""} · ${esc(l.stage)}</small></div>
         <a href="${esc(l.link)}" target="_blank">Abrir no Odoo</a></div>`).join("")
       : `<div class="vazio">Nenhuma oportunidade da prospecção ainda.</div>`;
     $("r-execucoes").innerHTML = execucoes.length ? execucoes.map((e) => `
       <div class="item"><div>${esc(e.perfil)}<small>${new Date(e.quando).toLocaleString("pt-BR")}</small></div>
         <div>${e.erro ? `<span style="color:var(--erro)">${esc(e.erro)}</span>`
-          : `${e.criados.length} criadas · ${e.pulados.length} puladas`}</div></div>`).join("")
+          : `${e.criados.length} criadas · <span title="${esc(motivos(e))}" class="dica-motivo">${e.pulados.length} puladas</span>`}</div></div>`).join("")
       : `<div class="vazio">A rotina ainda não rodou.</div>`;
   } catch (erro) {
     $("r-recentes").innerHTML = `<div class="vazio">${esc(erro.message)}</div>`;

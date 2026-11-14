@@ -1,14 +1,29 @@
-"""Conferir duplicados e criar as oportunidades no Odoo, so' com o que o CRM ja' tem.
+"""Conferir cada empresa e criar as oportunidades no Odoo, so' com o que o CRM ja' tem.
 
-Quem decide se uma empresa e' repetida e' este codigo (mesmo site, telefone
-ou nome na mesma cidade), nunca a IA. O que nao tem campo proprio no CRM
-(por que combina, dor, mensagens, fontes) vai na descricao da oportunidade.
+Quem decide se uma empresa entra e' este codigo, nunca a IA:
+
+1. o CNPJ tem digito certo e existe na Receita (`receita.py`);
+2. esta' ATIVA, na cidade, no porte e na atividade (CNAE) do perfil;
+3. o nome bate com o cadastro, ou outra prova liga a empresa ao CNPJ
+   (telefone igual ao da Receita, e-mail no dominio do site, CNPJ visto no
+   proprio site);
+4. ainda nao esta' no Odoo (mesmo CNPJ ou outra filial, site, telefone ou
+   nome na cidade);
+5. tem ao menos um contato publico.
+
+Telefone com formato errado, e-mail invalido e site que nao abre nao entram
+nos campos do Odoo: aparecem na conferencia da ficha.
 """
 
 import html
 import re
+import urllib.error
+import urllib.request
 from datetime import date
-from urllib.parse import quote, urlparse
+from urllib.parse import urlparse
+
+from . import ficha, receita
+from .odoo import ErroOdoo
 
 SINAIS = {
     "whatsapp": "Recebe pedido ou atendimento pelo WhatsApp",
@@ -21,10 +36,20 @@ SINAIS = {
 }
 TRAZER = {
     "telefone": "Telefone", "whatsapp": "WhatsApp", "email": "E-mail", "site": "Site",
-    "instagram": "Instagram", "responsavel": "Nome do responsável", "endereco": "Endereço",
+    "instagram": "Instagram", "responsavel": "Nome de quem decide", "endereco": "Endereço",
+    "avaliacoes": "Nota no Google",
 }
-PORTES = {"micro": "Micro (até 9 pessoas)", "pequena": "Pequena (10 a 49)", "media": "Média (50 a 99)",
-          "grande": "Grande (100 ou mais)"}
+PORTES = {"mei": "MEI", "micro": "Microempresa (ME)", "pequena": "Pequena empresa (EPP)",
+          "media": "Média ou grande"}
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I)
+ORIGEM = "Prospecção automática"
+
+
+class Pular(Exception):
+    def __init__(self, motivo, tentar_de_novo=False):
+        super().__init__(motivo)
+        self.motivo = motivo
+        self.tentar_de_novo = tentar_de_novo
 
 
 def digitos(telefone):
@@ -35,13 +60,13 @@ def digitos(telefone):
 def chave_site(url):
     if not url:
         return ""
-    host = urlparse(url if "//" in url else "//" + url).netloc.lower()
+    host = urlparse(url if "//" in url else "//" + url).netloc.lower().split(":")[0]
     return host[4:] if host.startswith("www.") else host
 
 
 def chave_nome(nome, cidade):
-    texto = re.sub(r"[^a-z0-9]+", " ", (nome or "").lower()).strip()
-    return f"{texto}|{(cidade or '').split('-')[0].strip().lower()}"
+    texto = re.sub(r"[^a-z0-9]+", " ", receita.sem_acento(nome)).strip()
+    return f"{texto}|{receita.sem_acento((cidade or '').split('-')[0])}"
 
 
 def conhecidas(odoo):
@@ -55,6 +80,8 @@ def conhecidas(odoo):
         fields=["name", "city", "website", "phone"], context={"active_test": False, "lang": "pt_BR"})
     for registro in oportunidades:
         nomes.add(chave_nome(registro.get("partner_name") or registro.get("name"), registro.get("city")))
+        if registro.get("name") and registro.get("partner_name"):
+            nomes.add(chave_nome(registro["name"], registro.get("city")))
     for registro in contatos:
         nomes.add(chave_nome(registro.get("name"), registro.get("city")))
     for registro in oportunidades + contatos:
@@ -64,7 +91,21 @@ def conhecidas(odoo):
             telefones.add(digitos(registro["phone"])[-8:])
     sites.discard("")
     telefones.discard("")
-    return {"nomes": nomes, "sites": sites, "telefones": telefones}
+    return {"nomes": nomes, "sites": sites, "telefones": telefones, "cnpjs": set()}
+
+
+def _cnpj_no_odoo(odoo, cnpj):
+    """Motivo se o CNPJ (ou outra filial) ja' esta' no Odoo, senao ''."""
+    contexto = {"active_test": False}
+    inteiro, inicio = receita.formatado(cnpj), receita.raiz(cnpj)
+    if odoo.chamar("crm.lead", "search_count", domain=[["description", "ilike", inteiro]], context=contexto):
+        return "mesmo CNPJ já está no Odoo"
+    if odoo.chamar("res.partner", "search_count", context=contexto,
+                   domain=["|", ["vat", "ilike", inteiro], ["vat", "ilike", receita.limpo(cnpj)]]):
+        return "mesmo CNPJ já é contato no Odoo"
+    if odoo.chamar("crm.lead", "search_count", domain=[["description", "ilike", inicio + "/"]], context=contexto):
+        return "outra filial da mesma empresa já está no Odoo"
+    return ""
 
 
 def _id_de(odoo, modelo, dominio):
@@ -72,96 +113,252 @@ def _id_de(odoo, modelo, dominio):
     return achados[0]["id"] if achados else False
 
 
-def _marcador(odoo, nome):
+def _criar_se_preciso(odoo, modelo, nome):
     if not nome:
         return False
-    existente = _id_de(odoo, "crm.tag", [["name", "=", nome]])
-    return existente or odoo.chamar("crm.tag", "create", vals_list=[{"name": nome}])[0]
+    try:
+        return _id_de(odoo, modelo, [["name", "=", nome]]) or odoo.chamar(modelo, "create", vals_list=[{"name": nome}])[0]
+    except ErroOdoo:
+        return False  # usuario sem permissao: segue sem
 
 
-def _whatsapp(telefone, mensagem):
-    numero = digitos(telefone)
-    return f"https://wa.me/{numero}?text={quote(mensagem)}" if numero and mensagem else ""
+_sites = {}
 
 
-def _descricao(empresa):
-    e = html.escape
-    partes = []
-    for rotulo, chave in (("Por que combina", "fit"), ("Dor provável", "pain")):
-        if empresa.get(chave):
-            partes.append(f"<p><b>{rotulo}:</b> {e(empresa[chave])}</p>")
-    link = _whatsapp(empresa.get("whatsapp") or empresa.get("phone"), empresa.get("message_whatsapp"))
-    if empresa.get("message_whatsapp"):
-        partes.append("<p><b>Mensagem de WhatsApp:</b><br/>%s</p>" % e(empresa["message_whatsapp"]).replace("\n", "<br/>"))
-        if link:
-            partes.append(f'<p><a href="{e(link)}" target="_blank">Abrir o WhatsApp com a mensagem pronta</a></p>')
-    if empresa.get("message_email"):
-        partes.append("<p><b>Mensagem de e-mail:</b><br/>%s</p>" % e(empresa["message_email"]).replace("\n", "<br/>"))
-    extras = [f"{TRAZER.get(c, c)}: {e(str(empresa[c]))}" for c in ("instagram", "responsavel", "endereco") if empresa.get(c)]
-    if extras:
-        partes.append("<p>%s</p>" % "<br/>".join(extras))
-    if empresa.get("sources"):
-        partes.append("<p><b>Fontes:</b><br/>%s</p>" % "<br/>".join(e(s) for s in empresa["sources"]))
-    partes.append("<p><i>Encontrada pela rotina de prospecção.</i></p>")
-    return "".join(partes)
+def site_abre(url):
+    """'ok', 'falha' (nao existe ou quebrado) ou 'sem_resposta' (lento ou fora agora)."""
+    alvo = url if "//" in url else "https://" + url
+    if alvo in _sites:
+        return _sites[alvo]
+    pedido = urllib.request.Request(alvo, headers={"User-Agent": "Mozilla/5.0 (odoo-prospeccao)"})
+    try:
+        with urllib.request.urlopen(pedido, timeout=10) as resposta:
+            estado = "ok" if resposta.status < 400 else "falha"
+    except urllib.error.HTTPError as erro:
+        # 401/403/429: o site existe, so' barrou robo.
+        estado = "falha" if erro.code in (404, 410) or erro.code >= 500 else "ok"
+    except (TimeoutError, OSError) as erro:
+        motivo = str(getattr(erro, "reason", erro)).lower()
+        sem_dominio = any(p in motivo for p in ("getaddrinfo", "name or service", "nodename", "no address"))
+        estado = "falha" if sem_dominio else "sem_resposta"
+    _sites[alvo] = estado
+    return estado
 
 
-def enviar(odoo, perfil, empresas):
-    """Cria ate' `quantidade` oportunidades novas. Devolve criados e pulados (com motivo)."""
+def _provas_do_cnpj(empresa, cadastro):
+    """Outras provas, alem do nome, de que o CNPJ e' desta empresa."""
+    provas = []
+    meus = {digitos(empresa.get(c))[-8:] for c in ("phone", "whatsapp") if empresa.get(c)}
+    if meus & {digitos(t)[-8:] for t in cadastro.get("telefones") or []}:
+        provas.append("telefone igual ao da Receita")
+    site = chave_site(empresa.get("website"))
+    if site and (cadastro.get("email") or "").endswith("@" + site):
+        provas.append("e-mail da Receita no domínio do site")
+    if site and chave_site(empresa.get("cnpj_source")) == site:
+        provas.append("CNPJ publicado no próprio site")
+    return provas
+
+
+def preparar(odoo, perfil, empresa, conhecido):
+    """Confere uma empresa. Devolve os dados prontos ou levanta Pular(motivo)."""
+    nome = (empresa.get("company") or "").strip()
+    if not nome:
+        raise Pular("sem nome")
+    checagens = []
+    cadastro = None
+    numero = receita.limpo(empresa.get("cnpj"))
+    if numero:
+        if not receita.valido(numero):
+            raise Pular(f"CNPJ {empresa.get('cnpj')} com dígito errado (digitado errado ou inventado)")
+        try:
+            cadastro = receita.consultar(numero)
+        except receita.SemResposta as erro:
+            raise Pular("a Receita não respondeu agora: rode de novo mais tarde", tentar_de_novo=True) from erro
+        if cadastro is None:
+            raise Pular(f"CNPJ {receita.formatado(numero)} não existe na Receita")
+        motivos = receita.reprovacoes(cadastro, perfil)
+        if motivos:
+            raise Pular("; ".join(motivos))
+        if cadastro["cnpj"] in conhecido["cnpjs"]:
+            raise Pular("mesmo CNPJ repetido nesta lista")
+        repetido = _cnpj_no_odoo(odoo, numero)
+        if repetido:
+            raise Pular(repetido)
+        desde = cadastro.get("situacao_desde") or cadastro.get("abertura")
+        checagens.append(("ok", f"CNPJ válido e ATIVO na Receita desde {ficha.data_br(desde)}"))
+        endereco = cadastro.get("endereco") or {}
+        checagens.append(("ok", f"Endereço oficial em {receita.nome_proprio(endereco.get('municipio'))} - {endereco.get('uf')}"))
+        if receita.nome_confere(nome, cadastro):
+            checagens.append(("ok", "Nome confere com o cadastro da Receita"))
+        else:
+            provas = _provas_do_cnpj(empresa, cadastro)
+            if not provas:
+                raise Pular(f"nome não bate com a Receita ({cadastro.get('razao_social')}) "
+                            "e nada mais liga a empresa a esse CNPJ")
+            checagens.append(("aviso", f"Nome diferente da razão social, confirmado por: {', '.join(provas)}"))
+    elif perfil.get("exigir_cnpj", True):
+        raise Pular("sem CNPJ (o perfil só aceita empresa conferida na Receita)")
+    else:
+        checagens.append(("aviso", "Sem CNPJ: dados oficiais não conferidos"))
+
+    chave = chave_nome(nome, empresa.get("city") or perfil.get("cidade"))
+    site = chave_site(empresa.get("website"))
+    fone = digitos(empresa.get("phone"))[-8:]
+    repetido = ("mesmo nome na mesma cidade" if chave in conhecido["nomes"] else
+                "mesmo site" if site and site in conhecido["sites"] else
+                "mesmo telefone" if fone and fone in conhecido["telefones"] else "")
+    if repetido:
+        raise Pular(repetido)
+
+    # Contato errado nao vai para os campos do Odoo: so' aparece na conferencia.
+    empresa = dict(empresa)
+    for campo, rotulo in (("phone", "Telefone"), ("whatsapp", "WhatsApp")):
+        if empresa.get(campo):
+            if receita.telefone_valido(empresa[campo]):
+                empresa[campo] = receita.telefone_formatado(empresa[campo])
+                checagens.append(("ok", f"{rotulo} com DDD e formato válidos"))
+            else:
+                checagens.append(("falha", f"{rotulo} {empresa[campo]} com formato inválido: ficou fora"))
+                empresa[campo] = ""
+    if empresa.get("whatsapp") and not receita.celular(empresa["whatsapp"]):
+        checagens.append(("aviso", "WhatsApp em número fixo (pode ser WhatsApp Business)"))
+    if cadastro and "telefone igual ao da Receita" in _provas_do_cnpj(empresa, cadastro):
+        checagens.append(("ok", "Telefone igual ao do cadastro na Receita"))
+    if empresa.get("email"):
+        email = empresa["email"].strip().lower()
+        if EMAIL.match(email):
+            empresa["email"] = email
+            if site and email.endswith("@" + site):
+                checagens.append(("ok", "E-mail no mesmo domínio do site"))
+        else:
+            checagens.append(("falha", f"E-mail {email} inválido: ficou fora"))
+            empresa["email"] = ""
+    if empresa.get("website"):
+        estado = site_abre(empresa["website"])
+        checagens.append((estado, {"ok": "Site abre", "falha": "Site não abre: ficou fora",
+                                   "sem_resposta": "Site não respondeu a tempo: confira"}[estado]))
+        if estado == "falha":
+            empresa["website"] = ""
+    if not any(empresa.get(c) for c in ("phone", "whatsapp", "email", "website")) and not (cadastro or {}).get("telefones"):
+        raise Pular("nenhum contato público válido")
+
+    if cadastro and "nova" in (perfil.get("sinais") or []):
+        anos = receita.anos_desde(cadastro.get("abertura"))
+        if anos is not None and anos <= 2:
+            empresa["evidence"] = list(empresa.get("evidence") or []) + [{
+                "signal": SINAIS["nova"], "detail": f"aberta em {ficha.data_br(cadastro['abertura'])} (Receita Federal)"}]
+
+    texto_nota = str(empresa.get("score") or "2")
+    nota = max(1, min(int(texto_nota) if texto_nota.isdigit() else 2, 3))
+    if any(estado == "aviso" and texto.startswith("Nome diferente") for estado, texto in checagens):
+        nota = min(nota, 2)
+    return {"empresa": empresa, "cadastro": cadastro, "checagens": checagens, "nota": nota,
+            "chave": chave, "site": site, "fone": fone}
+
+
+def _decisor(empresa, cadastro):
+    decisor = empresa.get("decision_maker") or {}
+    if isinstance(decisor, dict) and decisor.get("name"):
+        return decisor["name"], decisor.get("role") or ""
+    if empresa.get("responsavel"):
+        return empresa["responsavel"], ""
+    socios = (cadastro or {}).get("socios") or []
+    for palavra in ("administrador", "titular", "presidente", "diretor", "sócio"):
+        for socio in socios:
+            if palavra in (socio.get("qualificacao") or "").lower():
+                return socio["nome"], socio["qualificacao"]
+    return (socios[0]["nome"], socios[0].get("qualificacao") or "") if socios else ("", "")
+
+
+def _valores(odoo, perfil, pronto, ids):
+    empresa, cadastro = pronto["empresa"], pronto["cadastro"]
+    end = (cadastro or {}).get("endereco") or {}
+    cidade = empresa.get("city") or ""
+    if end.get("municipio") and receita.sem_acento(cidade) != receita.sem_acento(end["municipio"]):
+        cidade = receita.nome_proprio(end["municipio"])
+    uf = (end.get("uf") or empresa.get("state") or "").strip().upper()
+    estado = (_id_de(odoo, "res.country.state", [["code", "=", uf], ["country_id", "=", ids["brasil"]]])
+              if uf and ids["brasil"] else False)
+    rua = ", ".join(p for p in (end.get("logradouro"), end.get("numero"), end.get("complemento")) if p)
+    cep = end.get("cep") or ""
+    contato, cargo = _decisor(empresa, cadastro)
+    telefone = empresa.get("phone") or empresa.get("whatsapp") or ""
+    if not telefone and (cadastro or {}).get("telefones"):
+        telefone = cadastro["telefones"][0]
+    whatsapp_de = empresa.get("whatsapp") or (empresa.get("phone") if receita.celular(empresa.get("phone")) else "")
+    return {
+        "type": perfil.get("tipo") or "opportunity",
+        "name": empresa["company"].strip(),
+        "partner_name": (cadastro or {}).get("razao_social") or empresa["company"].strip(),
+        "contact_name": contato or False,
+        "function": cargo or False,
+        "phone": telefone or False,
+        "email_from": empresa.get("email") or False,
+        "website": empresa.get("website") or False,
+        "street": rua or empresa.get("endereco") or False,
+        "street2": end.get("bairro") or False,
+        "zip": f"{cep[:5]}-{cep[5:]}" if len(cep) == 8 else (cep or False),
+        "city": cidade or False,
+        "state_id": estado,
+        "country_id": ids["brasil"],
+        "priority": str(pronto["nota"]),
+        "user_id": perfil.get("vendedor_id") or False,
+        "tag_ids": [[6, 0, [ids["marcador"]]]] if ids.get("marcador") else [],
+        "source_id": ids.get("origem") or False,
+        "description": ficha.montar(empresa, cadastro, pronto["checagens"], pronto["nota"], whatsapp_de),
+    }
+
+
+def enviar(odoo, perfil, empresas, simular=False):
+    """Confere e cria ate' `quantidade` oportunidades novas.
+
+    `simular=True` so' confere, sem criar nada: a rotina usa para trocar as
+    reprovadas antes de enviar. Devolve criados e pulados (com motivo).
+    """
     conhecido = conhecidas(odoo)
-    marcador = _marcador(odoo, perfil.get("marcador"))
-    brasil = _id_de(odoo, "res.country", [["code", "=", "BR"]])
+    ids = {"brasil": _id_de(odoo, "res.country", [["code", "=", "BR"]])}
+    if not simular:
+        ids["marcador"] = _criar_se_preciso(odoo, "crm.tag", perfil.get("marcador"))
+        ids["origem"] = _criar_se_preciso(odoo, "utm.source", ORIGEM)
     hoje = date.today().isoformat()
+    limite = int(perfil.get("quantidade") or 5)
     criados, pulados = [], []
     for empresa in empresas or []:
         nome = (empresa.get("company") or "").strip()
-        if not nome:
-            pulados.append({"empresa": "", "motivo": "sem nome"})
-            continue
-        if len(criados) >= int(perfil.get("quantidade") or 5):
+        if len(criados) >= limite:
             pulados.append({"empresa": nome, "motivo": "passou da quantidade do dia"})
             continue
-        site = chave_site(empresa.get("website"))
-        fone = digitos(empresa.get("phone"))[-8:]
-        chave = chave_nome(nome, empresa.get("city") or perfil.get("cidade"))
-        motivo = ("mesmo nome na mesma cidade" if chave in conhecido["nomes"] else
-                  "mesmo site" if site and site in conhecido["sites"] else
-                  "mesmo telefone" if fone and fone in conhecido["telefones"] else "")
-        if motivo:
-            pulados.append({"empresa": nome, "motivo": motivo})
+        try:
+            pronto = preparar(odoo, perfil, empresa, conhecido)
+        except Pular as pulo:
+            pulados.append({"empresa": nome, "motivo": pulo.motivo, "tentar_de_novo": pulo.tentar_de_novo})
             continue
-        uf = (empresa.get("state") or "").strip().upper()
-        estado = _id_de(odoo, "res.country.state", [["code", "=", uf], ["country_id", "=", brasil]]) if uf and brasil else False
-        nota = str(empresa.get("score") or "2")
-        valores = {
-            "type": perfil.get("tipo") or "opportunity",
-            "name": nome,
-            "partner_name": nome,
-            "contact_name": empresa.get("responsavel") or empresa.get("contact") or False,
-            "phone": empresa.get("phone") or empresa.get("whatsapp") or False,
-            "email_from": empresa.get("email") or False,
-            "website": empresa.get("website") or False,
-            "city": empresa.get("city") or False,
-            "state_id": estado,
-            "country_id": brasil,
-            "priority": nota if nota in ("0", "1", "2", "3") else "2",
-            "user_id": perfil.get("vendedor_id") or False,
-            "tag_ids": [[6, 0, [marcador]]] if marcador else [],
-            "description": _descricao(empresa),
-        }
-        novo = odoo.chamar("crm.lead", "create", vals_list=[valores])[0]
-        atividade = {"act_type_xmlid": "mail.mail_activity_data_call", "date_deadline": hoje,
-                     "summary": "Primeiro contato", "note": html.escape(empresa.get("pain") or "")}
-        if perfil.get("vendedor_id"):
-            atividade["user_id"] = perfil["vendedor_id"]
-        odoo.chamar("crm.lead", "activity_schedule", ids=[novo], **atividade)
-        criados.append({"id": novo, "empresa": nome, "nota": valores["priority"], "link": odoo.link("crm.lead", novo)})
-        conhecido["nomes"].add(chave)
-        if site:
-            conhecido["sites"].add(site)
-        if fone:
-            conhecido["telefones"].add(fone)
-    return {"criados": criados, "pulados": pulados}
+        cadastro = pronto["cadastro"]
+        resumo = {"empresa": nome, "nota": str(pronto["nota"]), "cnpj": (cadastro or {}).get("cnpj", ""),
+                  "avisos": [texto for estado, texto in pronto["checagens"] if estado != "ok"]}
+        if simular:
+            criados.append(resumo)
+        else:
+            valores = _valores(odoo, perfil, pronto, ids)
+            novo = odoo.chamar("crm.lead", "create", vals_list=[valores])[0]
+            quem = ""
+            if valores["contact_name"]:
+                quem = f"Falar com {valores['contact_name']}" + (f" ({valores['function']})" if valores["function"] else "") + ". "
+            atividade = {"act_type_xmlid": "mail.mail_activity_data_call", "date_deadline": hoje,
+                         "summary": "Primeiro contato",
+                         "note": html.escape(quem + (pronto["empresa"].get("pain") or ""))}
+            if perfil.get("vendedor_id"):
+                atividade["user_id"] = perfil["vendedor_id"]
+            odoo.chamar("crm.lead", "activity_schedule", ids=[novo], **atividade)
+            criados.append(resumo | {"id": novo, "link": odoo.link("crm.lead", novo)})
+        conhecido["nomes"].add(pronto["chave"])
+        if cadastro:
+            conhecido["cnpjs"].add(cadastro["cnpj"])
+        if pronto["site"]:
+            conhecido["sites"].add(pronto["site"])
+        if pronto["fone"]:
+            conhecido["telefones"].add(pronto["fone"])
+    return {"criados": criados, "pulados": pulados, "simulado": simular}
 
 
 def recentes(odoo, marcadores, limite=30):
@@ -169,7 +366,7 @@ def recentes(odoo, marcadores, limite=30):
         return []
     registros = odoo.chamar(
         "crm.lead", "search_read", domain=[["tag_ids.name", "in", list(marcadores)]],
-        fields=["id", "name", "priority", "phone", "city", "create_date", "stage_id", "user_id"],
+        fields=["id", "name", "priority", "phone", "city", "create_date", "stage_id", "user_id", "contact_name"],
         order="create_date desc", limit=limite)
     for registro in registros:
         registro["link"] = odoo.link("crm.lead", registro["id"])

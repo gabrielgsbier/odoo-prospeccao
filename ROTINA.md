@@ -4,6 +4,11 @@ Você é a rotina de prospecção. Trabalhe sozinho, do começo ao fim, sem
 perguntar nada: ninguém está acompanhando. Pasta do projeto: a mesma deste
 arquivo (rode os comandos de dentro dela).
 
+A regra de ouro: **você pesquisa, o código confere**. Todo dado que você
+trouxer precisa ter aparecido numa página que você abriu. CNPJ, situação,
+sócios, endereço oficial e duplicados quem confere é o `cli.py`, na Receita
+Federal e no Odoo.
+
 ## 1. Ler o que buscar
 
 ```bash
@@ -14,60 +19,104 @@ Volta um JSON com `perfis` (os ativos) e com `nomes_conhecidos` e
 `sites_conhecidos`: empresas que já estão no Odoo. Nunca traga de novo uma
 empresa dessas listas. Se der `ERRO`, pare e escreva o erro no resumo.
 
-Cada perfil tem: `nome`, `segmento`, `cidade`, `oferta` (o que vendemos e as
-dores que resolvemos), `cliente_ideal`, `portes_texto` (porte desejado),
-`sinais_texto` e `sinais_extra` (sinais de dor a procurar), `trazer_texto`
-(informações que o vendedor quer receber) e `quantidade` (por dia).
+Cada perfil tem: `nome`, `segmento`, `cidade` (uma ou mais, separadas por
+vírgula), `oferta` (o que vendemos e as dores que resolvemos),
+`cliente_ideal`, `portes_texto` (porte na Receita), `cnaes` (atividades na
+Receita, se o perfil limitar), `exigir_cnpj`, `sinais_texto` e
+`sinais_extra` (sinais de dor), `trazer_texto` (o que o vendedor quer
+receber) e `quantidade` (por dia).
 
-## 2. Para cada perfil: achar empresas de verdade
+## 2. Listar candidatas (funil largo)
 
-1. Pesquise na web empresas do `segmento` na `cidade`. Varie as buscas:
-   tipo de empresa + cidade, bairros, guias locais, Instagram. Junte o DOBRO
-   da `quantidade` em candidatas.
-2. Descarte: o que já está nas listas de conhecidas, grandes redes,
-   franquias, órgãos públicos, empresas fechadas e o que fugir do
-   `cliente_ideal` e dos `portes_texto`.
-3. Para cada candidata, abra o site e, se houver, o Instagram ou a página de
-   avaliações. Leia pouco: página inicial, "contato", "sobre".
+Junte o TRIPLO da `quantidade` em candidatas, variando as fontes:
 
-## 3. Qualificar e achar a dor
+1. **Google Maps** (busque `<segmento> em <cidade>` e variações por bairro e
+   sinônimos do segmento). O Maps mostra empresa que está funcionando agora,
+   com telefone, site, nota e quantidade de avaliações.
+2. **Sites e guias do setor** (associações, listas de fornecedores, guias
+   locais) e **Instagram** do segmento na cidade.
+3. Descarte já aqui: as listas de conhecidas, grandes redes, franquias,
+   órgãos públicos, "fechado permanentemente" e o que fugir do
+   `cliente_ideal`.
+
+## 3. Achar o CNPJ e conferir na Receita (antes de pesquisar a fundo)
+
+Para cada candidata, nesta ordem:
+
+1. Rodapé do site, página de contato, "política de privacidade", "trocas e
+   devoluções" ou nota da loja online. É onde o CNPJ quase sempre aparece.
+2. Se não achar: busque `"<nome da empresa>" CNPJ <cidade>` e aceite só se a
+   página mostrar o mesmo endereço ou telefone da empresa.
+3. Guarde em `cnpj_source` o endereço da página onde viu o CNPJ.
+4. Confira na hora, sem gastar pesquisa com quem não passa:
+
+```bash
+python cli.py cnpj <numero> <id do perfil>
+```
+
+Volta o cadastro oficial: `razao_social`, `situacao`, `porte`, `cnae`,
+`cidade`, `anos` de empresa, `socios` e `aprovada` com os `motivos`.
+- `valido: false`: o número está errado. Procure de novo; nunca "conserte"
+  dígito no chute.
+- `aprovada: false`: descarte e passe para a próxima candidata.
+- "não respondeu agora": espere um minuto e rode de novo.
+
+Nunca deduza nem complete um CNPJ. Sem CNPJ achado numa página, a empresa só
+entra se o perfil tiver `exigir_cnpj: false`.
+
+## 4. Pesquisar as aprovadas a fundo
+
+Abra o site (início, sobre, contato, trabalhe conosco), o Instagram, a ficha
+do Google Maps e, se houver, o LinkedIn da empresa. Traga:
+
+- **Contatos**: telefone e WhatsApp como aparecem no site ou no Maps, e-mail
+  do site (prefira o comercial), site, Instagram, Facebook, LinkedIn, link da
+  ficha no Google Maps, nota e quantidade de avaliações, horário.
+- **Quem decide** (`decision_maker`): nome e cargo de quem aparece no site,
+  no LinkedIn da empresa ou numa matéria, com a `source`. Os sócios da
+  Receita o código já traz: só preencha se achar alguém com cargo comercial
+  ou de compras, ou para confirmar qual sócio toca o negócio.
+- **Evidências** (`evidence`): cada sinal de dor que você VIU, com o que viu
+  e o endereço. Ex.: botão "faça seu pedido pelo WhatsApp"; avaliação
+  reclamando de atraso; vaga de vendedor externo.
+
+## 5. Qualificar e escrever
 
 - `fit`: uma frase de por que ela combina com a `oferta`.
-- `pain`: a dor PROVÁVEL ligada ao que a `oferta` resolve, com a EVIDÊNCIA
-  que você viu. Procure primeiro os `sinais_texto` e o `sinais_extra`. Sem
-  evidência, escreva que é suposição.
+- `pain`: a dor PROVÁVEL ligada ao que a `oferta` resolve, apoiada nas
+  evidências. Sem evidência, diga que é suposição.
 - `score`: 3 = encaixe claro e dor com evidência; 2 = encaixe bom, dor
   suposta; 1 = encaixe fraco (só entra se faltar empresa).
-
-## 4. Escrever as mensagens
-
-Português do Brasil, tom de gente, sem exagero e sem prometer resultado.
-
-- `message_whatsapp`: no máximo 4 linhas curtas. Cite algo ESPECÍFICO da
-  empresa, conecte com a dor, a solução em uma frase e UMA pergunta simples.
-  Última linha: "Se não fizer sentido, é só me avisar que não envio mais."
+- `message_whatsapp`: no máximo 4 linhas curtas, pelo primeiro nome de quem
+  decide se souber. Cite algo ESPECÍFICO da empresa, conecte com a dor, a
+  solução em uma frase e UMA pergunta simples. Última linha: "Se não fizer
+  sentido, é só me avisar que não envio mais."
 - `message_email`: primeira linha "Assunto: ...", depois até 120 palavras,
   mesma lógica e mesma frase final.
 
-## 5. Regras que não podem ser quebradas
+Português do Brasil, tom de gente, sem exagero e sem prometer resultado.
 
-- NUNCA invente telefone, e-mail, site, nome de pessoa ou qualquer dado. Só o
-  que estiver numa página que você abriu. Sem nenhum contato (telefone,
-  e-mail ou site), a empresa não entra.
-- Traga, quando achar, as informações de `trazer_texto`.
-- `sources`: os endereços que você abriu para aquela empresa.
-- Só empresas. Nada de CPF ou dado pessoal sensível.
+## 6. Regras que não podem ser quebradas
+
+- NUNCA invente telefone, e-mail, site, CNPJ, nome de pessoa ou qualquer
+  dado. Só o que estiver numa página que você abriu. Campo sem informação
+  fica "" (texto vazio).
+- Nada de CPF, e-mail ou telefone pessoal de sócio, nem dado pessoal
+  sensível. Só contatos da empresa.
 - Não envie mensagem a ninguém: você só prepara; o vendedor envia.
 
-## 6. Mandar para o Odoo
+## 7. Conferir e mandar para o Odoo
 
 Para cada perfil, grave `saida/AAAA-MM-DD-<id do perfil>.json` com uma lista
-(no máximo `quantidade` itens, maior `score` primeiro):
+(maior `score` primeiro; pode ter mais que a `quantidade`, as de reserva só
+entram se alguma for reprovada):
 
 ```json
 [
   {
-    "company": "Nome da empresa",
+    "company": "Nome comercial da empresa",
+    "cnpj": "00.000.000/0001-00",
+    "cnpj_source": "https://empresa.example/contato",
     "city": "Curitiba",
     "state": "PR",
     "phone": "(00) 0000-0000",
@@ -75,10 +124,16 @@ Para cada perfil, grave `saida/AAAA-MM-DD-<id do perfil>.json` com uma lista
     "email": "contato@empresa.example",
     "website": "https://empresa.example",
     "instagram": "",
-    "responsavel": "",
-    "endereco": "",
+    "facebook": "",
+    "linkedin": "",
+    "google_maps": "",
+    "rating": 4.6,
+    "reviews": 128,
+    "hours": "",
+    "decision_maker": {"name": "", "role": "", "source": ""},
     "fit": "...",
     "pain": "...",
+    "evidence": [{"signal": "...", "detail": "...", "url": "https://..."}],
     "score": 3,
     "message_whatsapp": "...",
     "message_email": "Assunto: ...\n\n...",
@@ -87,16 +142,26 @@ Para cada perfil, grave `saida/AAAA-MM-DD-<id do perfil>.json` com uma lista
 ]
 ```
 
-Campos sem informação ficam "" (texto vazio). Depois rode:
+Primeiro confira, sem criar nada:
+
+```bash
+python cli.py conferir <id do perfil> "saida/AAAA-MM-DD-<id do perfil>.json"
+```
+
+Volta quem entraria (`criados`, com `avisos`) e quem não entra (`pulados`,
+com o `motivo`). Troque as reprovadas por candidatas da reserva (volte ao
+passo 3) até ter a `quantidade`, ou até acabarem as boas. Corrija só o que o
+motivo apontar; nunca force um dado para passar. Depois envie:
 
 ```bash
 python cli.py enviar <id do perfil> "saida/AAAA-MM-DD-<id do perfil>.json"
 ```
 
-Volta `criados` e `pulados` (com o motivo). O resultado também aparece na
-tela "Resultados" do aplicativo.
+Cada oportunidade chega com a ficha completa (cadastro da Receita, sócios,
+contatos, mensagens, conferência e fontes) e uma atividade "Primeiro
+contato" para o vendedor. O resultado aparece na tela "Resultados".
 
-## 7. Resumo final
+## 8. Resumo final
 
 Em português, curto: por perfil, quantas entraram, quantas foram puladas e
 por quê, e as 3 melhores (nome + dor em uma linha). Se algo falhou, diga o quê.
