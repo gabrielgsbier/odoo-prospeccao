@@ -125,11 +125,18 @@ houver, traga menos ou nenhuma. Nunca invente.
   suposta; 1 = encaixe fraco (só entra se faltar empresa).
 - `positioning`: em uma ou duas frases, o ângulo da conversa: qual dor atacar,
   o que elogiar e o que evitar dizer.
-- `message_whatsapp` (abertura): SEMPRE sobre a dor. No máximo 4 linhas
-  curtas, pelo primeiro nome de quem decide se souber: algo ESPECÍFICO que
-  você viu (avaliação, site, operação), a dor que isso causa e UMA pergunta
-  fácil de responder sobre como fazem hoje. Não venda na primeira mensagem.
-  Última linha: "Se não fizer sentido, é só me avisar que não envio mais."
+- `message_whatsapp` (abertura): pela SOLUÇÃO, nunca pelo problema. No
+  máximo 4 linhas curtas, pelo primeiro nome de quem decide se souber: quem
+  você é (sistema de gestão para o setor dela), 2 ou 3 soluções que resolvem
+  justamente a dor que você achou (ex.: controle de vencimento por lote,
+  pedido do WhatsApp direto no estoque e na nota) e um convite leve
+  ("faz sentido eu te mostrar em 15 minutos?"). Última linha: "Se não fizer
+  sentido, é só me avisar que não envio mais."
+- NUNCA diga ao cliente que viu reclamação, avaliação ruim ou problema dele.
+  As avaliações e o `weak_points` são só para o vendedor escolher quais
+  soluções destacar. O cliente sabe qual é o problema; não esfregue na cara.
+  Isso vale para a abertura, o e-mail e as respostas do `playbook` (o código
+  avisa na conferência se alguma mensagem citar avaliação ou reclamação).
 - `playbook`: pelo menos 3 caminhos para quando o cliente responder, cada um
   com `when` (a situação), `reply` (o que responder, pronto para copiar) e
   `next` (o próximo passo do vendedor). Cubra: a resposta mais provável à

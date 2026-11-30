@@ -44,6 +44,8 @@ PORTES = {"mei": "MEI", "micro": "Microempresa (ME)", "pequena": "Pequena empres
           "media": "Média ou grande"}
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I)
 ORIGEM = "Prospecção automática"
+# O que o vendedor le' fica na ficha; o que vai para o cliente fala da solucao, nunca da reclamacao.
+CITA_PROBLEMA = re.compile(r"reclama|avalia[çc]|no google|estrelas?|clientes? (?:dizem|falam|comentam)", re.I)
 
 
 class Pular(Exception):
@@ -317,6 +319,10 @@ def preparar(odoo, perfil, empresa, conhecido):
             empresa["website"] = ""
     if not empresa.get("message_whatsapp"):
         checagens.append(("aviso", "Sem mensagem de abertura"))
+    para_o_cliente = " ".join([empresa.get("message_whatsapp") or "", empresa.get("message_email") or ""]
+                              + [p.get("reply") or "" for p in ficha.roteiro(empresa)])
+    if CITA_PROBLEMA.search(para_o_cliente):
+        checagens.append(("aviso", "Mensagem ao cliente cita avaliação ou reclamação: reescreva pela solução"))
     caminhos = len(ficha.roteiro(empresa))
     if caminhos < 3:
         checagens.append(("aviso", f"Roteiro com {caminhos} caminho(s): o padrão é 3 ou mais para quando o cliente responder"))
