@@ -128,18 +128,18 @@ houver, traga menos ou nenhuma. Nunca invente.
   o que elogiar e o que evitar dizer.
 - `message_whatsapp` (abertura): pela SOLUÇÃO, nunca pelo problema. No
   máximo 4 linhas curtas, pelo primeiro nome de quem decide se souber: quem
-  você é (sistema de gestão para o setor dela), 2 ou 3 soluções que resolvem
-  justamente a dor que você achou (ex.: controle de vencimento por lote,
-  pedido do WhatsApp direto no estoque e na nota) e um convite leve
+  você é e o que oferece para o setor dela, 2 ou 3 soluções da `oferta` que
+  resolvem justamente a dor que você achou (ex.: entrega programada, catálogo
+  com preço por cliente, atendimento no mesmo dia) e um convite leve
   ("faz sentido eu te mostrar em 15 minutos?"). Última linha: "Se não fizer
   sentido, é só me avisar que não envio mais."
 - Prometa só o que existe, sem detalhe que vire cobrança: "poucos cliques",
   nunca "um clique"; "ajuda a organizar", nunca "acaba com" ou "garante".
-  Nada de "sem redigitar", "em segundos", "sozinho", "100%". Não detalhe nota
-  fiscal. Diga o que a ferramenta tem, não como cada tela funciona.
-- Toda abertura leva uma pitada dos `diferenciais` do perfil (ex.: WhatsApp e
-  e-mail integrados, IA, sistema personalizável), numa linha curta, para o
-  cliente ver o potencial além da dor dele.
+  Nada de "sem redigitar", "em segundos", "sozinho", "100%". Diga o que
+  você oferece, não como cada detalhe funciona.
+- Toda abertura leva uma pitada dos `diferenciais` do perfil (ex.:
+  atendimento pelo WhatsApp, entrega em 24h, suporte local), numa linha
+  curta, para o cliente ver o potencial além da dor dele.
 - NUNCA diga ao cliente que viu reclamação, avaliação ruim ou problema dele.
   As avaliações e o `weak_points` são só para o vendedor escolher quais
   soluções destacar. O cliente sabe qual é o problema; não esfregue na cara.
@@ -148,7 +148,7 @@ houver, traga menos ou nenhuma. Nunca invente.
 - `playbook`: pelo menos 3 caminhos para quando o cliente responder, cada um
   com `when` (a situação), `reply` (o que responder, pronto para copiar) e
   `next` (o próximo passo do vendedor). Cubra: a resposta mais provável à
-  pergunta da abertura, a objeção mais provável ("já tenho sistema", "foi
+  pergunta da abertura, a objeção mais provável ("já tenho fornecedor", "foi
   pontual"), o pedido de preço e o silêncio de 2 dias úteis. Escreva para um
   vendedor novo conseguir seguir sem precisar pensar.
 - `message_email`: primeira linha "Assunto: ...", depois até 120 palavras,
@@ -195,7 +195,7 @@ entram se alguma for reprovada):
     "weak_points": "...",
     "positioning": "...",
     "playbook": [
-      {"when": "disser que já tem sistema", "reply": "...", "next": "..."},
+      {"when": "disser que já tem fornecedor", "reply": "...", "next": "..."},
       {"when": "mostrar interesse", "reply": "...", "next": "..."},
       {"when": "perguntar o preço", "reply": "...", "next": "..."},
       {"when": "não responder em 2 dias úteis", "reply": "...", "next": "..."}
