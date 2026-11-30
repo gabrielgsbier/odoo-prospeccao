@@ -81,6 +81,7 @@ PADRAO_PERFIL = {
     "trazer": ["telefone", "email", "site"], "quantidade": 5, "vendedor_id": None, "vendedor_nome": "",
     "marcador": "IA-Prospecção", "exigir_cnpj": True, "cnaes": "",
     "local": "", "raio_km": 15, "termos": "",
+    "diferenciais": "",
 }
 
 

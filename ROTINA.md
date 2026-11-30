@@ -19,7 +19,8 @@ Volta um JSON com `perfis` (os ativos) e com `nomes_conhecidos` e
 `sites_conhecidos`: empresas que já estão no Odoo. Nunca traga de novo uma
 empresa dessas listas. Se der `ERRO`, pare e escreva o erro no resumo.
 
-Cada perfil tem: `nome`, `segmento`, `cidade` (uma ou mais, separadas por
+Cada perfil tem: `nome`, `diferenciais` (pontos fortes que já funcionam),
+`segmento`, `cidade` (uma ou mais, separadas por
 vírgula), `oferta` (o que vendemos e as dores que resolvemos),
 `cliente_ideal`, `portes_texto` (porte na Receita), `cnaes` (atividades na
 Receita, se o perfil limitar), `exigir_cnpj`, `sinais_texto` e
@@ -132,6 +133,13 @@ houver, traga menos ou nenhuma. Nunca invente.
   pedido do WhatsApp direto no estoque e na nota) e um convite leve
   ("faz sentido eu te mostrar em 15 minutos?"). Última linha: "Se não fizer
   sentido, é só me avisar que não envio mais."
+- Prometa só o que existe, sem detalhe que vire cobrança: "poucos cliques",
+  nunca "um clique"; "ajuda a organizar", nunca "acaba com" ou "garante".
+  Nada de "sem redigitar", "em segundos", "sozinho", "100%". Não detalhe nota
+  fiscal. Diga o que a ferramenta tem, não como cada tela funciona.
+- Toda abertura leva uma pitada dos `diferenciais` do perfil (ex.: WhatsApp e
+  e-mail integrados, IA, sistema personalizável), numa linha curta, para o
+  cliente ver o potencial além da dor dele.
 - NUNCA diga ao cliente que viu reclamação, avaliação ruim ou problema dele.
   As avaliações e o `weak_points` são só para o vendedor escolher quais
   soluções destacar. O cliente sabe qual é o problema; não esfregue na cara.

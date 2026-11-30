@@ -120,6 +120,7 @@ function editar(perfil) {
   $("p-marcador").value = p.marcador || "";
   $("p-tipo").value = p.tipo || "opportunity";
   $("p-cnaes").value = p.cnaes || "";
+  $("p-diferenciais").value = p.diferenciais || "";
   $("p-local").value = p.local || "";
   $("p-raio").value = p.raio_km || 15;
   $("p-termos").value = p.termos || "";
@@ -145,6 +146,7 @@ $("p-salvar").addEventListener("click", async () => {
     trazer: lidos("p-trazer"), portes: lidos("p-portes"), quantidade: Number($("p-quantidade").value) || 5,
     marcador: $("p-marcador").value.trim(), tipo: $("p-tipo").value,
     cnaes: $("p-cnaes").value.trim(), exigir_cnpj: $("p-exigir").checked,
+    diferenciais: $("p-diferenciais").value.trim(),
     local: $("p-local").value.trim(), raio_km: Number($("p-raio").value) || 15, termos: $("p-termos").value.trim(),
     vendedor_id: vendedor.value ? Number(vendedor.value) : null,
     vendedor_nome: vendedor.value ? vendedor.selectedOptions[0].textContent : "",

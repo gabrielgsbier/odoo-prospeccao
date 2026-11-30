@@ -45,6 +45,9 @@ PORTES = {"mei": "MEI", "micro": "Microempresa (ME)", "pequena": "Pequena empres
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I)
 ORIGEM = "Prospecção automática"
 # O que o vendedor le' fica na ficha; o que vai para o cliente fala da solucao, nunca da reclamacao.
+# Prometer o que existe, sem detalhe que vire cobranca ("um clique" vira reclamacao no segundo clique).
+PROMESSA_ABSOLUTA = re.compile(r"um (?:s[oó] )?clique|sem redigitar|sem digitar|sem montar|nunca mais|zero (?:erro|falha)|"
+                               r"100 ?%|garant(?:e|imos|ido)|em segundos|sozinh[oa]s?|na hora|sem erro", re.I)
 CITA_PROBLEMA = re.compile(r"reclama|avalia[çc]|no google|estrelas?|clientes? (?:dizem|falam|comentam)", re.I)
 
 
@@ -323,6 +326,9 @@ def preparar(odoo, perfil, empresa, conhecido):
                               + [p.get("reply") or "" for p in ficha.roteiro(empresa)])
     if CITA_PROBLEMA.search(para_o_cliente):
         checagens.append(("aviso", "Mensagem ao cliente cita avaliação ou reclamação: reescreva pela solução"))
+    exagero = PROMESSA_ABSOLUTA.search(para_o_cliente)
+    if exagero:
+        checagens.append(("aviso", f"Promessa absoluta na mensagem (\"{exagero.group(0)}\"): diga o que existe, sem garantir detalhe"))
     caminhos = len(ficha.roteiro(empresa))
     if caminhos < 3:
         checagens.append(("aviso", f"Roteiro com {caminhos} caminho(s): o padrão é 3 ou mais para quando o cliente responder"))
