@@ -54,9 +54,11 @@ $("c-salvar").addEventListener("click", async () => {
   try {
     const resultado = await api("/api/config", {
       method: "POST",
-      body: { url: $("c-url").value, chave: $("c-chave").value },
+      body: { url: $("c-url").value, chave: $("c-chave").value, google: $("c-google").value },
     });
     $("c-chave").value = "";
+    $("c-google").value = "";
+    mostrarGoogle(resultado.config);
     $("c-chave-ok").textContent = resultado.config.tem_chave ? `Chave guardada, termina em …${resultado.config.chave_final}` : "";
     mostrarPassos(resultado);
     if (resultado.ok) {
@@ -70,6 +72,10 @@ $("c-salvar").addEventListener("click", async () => {
     botao.disabled = false;
   }
 });
+
+function mostrarGoogle(c) {
+  if (c.tem_google) $("c-google-ok").textContent = `Chave do Google guardada, termina em …${c.google_final}. Busca por localização ligada.`;
+}
 
 /* ------------------------------ perfis ------------------------------ */
 function chips(caixa, opcoes, escolhidos) {
@@ -114,6 +120,9 @@ function editar(perfil) {
   $("p-marcador").value = p.marcador || "";
   $("p-tipo").value = p.tipo || "opportunity";
   $("p-cnaes").value = p.cnaes || "";
+  $("p-local").value = p.local || "";
+  $("p-raio").value = p.raio_km || 15;
+  $("p-termos").value = p.termos || "";
   $("p-exigir").checked = p.exigir_cnpj !== false;
   $("p-vendedor").value = p.vendedor_id || "";
   chips("p-sinais", ESTADO.opcoes.sinais, p.sinais || []);
@@ -136,6 +145,7 @@ $("p-salvar").addEventListener("click", async () => {
     trazer: lidos("p-trazer"), portes: lidos("p-portes"), quantidade: Number($("p-quantidade").value) || 5,
     marcador: $("p-marcador").value.trim(), tipo: $("p-tipo").value,
     cnaes: $("p-cnaes").value.trim(), exigir_cnpj: $("p-exigir").checked,
+    local: $("p-local").value.trim(), raio_km: Number($("p-raio").value) || 15, termos: $("p-termos").value.trim(),
     vendedor_id: vendedor.value ? Number(vendedor.value) : null,
     vendedor_nome: vendedor.value ? vendedor.selectedOptions[0].textContent : "",
   };
@@ -215,6 +225,7 @@ async function recarregar() {
   const c = ESTADO.config;
   $("c-url").value = c.url;
   $("c-chave-ok").textContent = c.tem_chave ? `Chave guardada, termina em …${c.chave_final}` : "";
+  mostrarGoogle(c);
   if (c.url && c.tem_chave) {
     status(null, "Conferindo…");
     try {

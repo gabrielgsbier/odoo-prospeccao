@@ -92,7 +92,7 @@ class Tela(BaseHTTPRequestHandler):
         caminho = urlparse(self.path).path
         corpo = self._corpo()
         if caminho == "/api/config":
-            dados.salvar_config(corpo.get("url"), corpo.get("chave"))
+            dados.salvar_config(corpo.get("url"), corpo.get("chave"), corpo.get("google"))
             return self._odoo(lambda odoo: dict(odoo.testar(), config=dados.config_publica()))
         if caminho == "/api/testar":
             return self._odoo(lambda odoo: odoo.testar())

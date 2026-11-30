@@ -28,7 +28,21 @@ receber) e `quantidade` (por dia).
 
 ## 2. Listar candidatas (funil largo)
 
-Junte o TRIPLO da `quantidade` em candidatas, variando as fontes:
+**Com a chave do Google** (tela Conexão), rode primeiro:
+
+```bash
+python cli.py descobrir <id do perfil>
+```
+
+O código busca no Google pela localização do perfil (`local`, `raio_km`,
+`termos`), lê o site de cada empresa, acha o CNPJ publicado e confere na
+Receita. Volta `candidatas` com `pronta: true` (CNPJ conferido) ou sem CNPJ
+no site, já com telefone, site, nota, avaliações, categoria, distância,
+`sinais_do_site` e `contatos_do_site`. Guarde o `place_id` de cada uma no
+arquivo do passo 7: o código busca a ficha completa do Google (horário e
+avaliações) na hora de enviar. Para as sem CNPJ no site, siga o passo 3.
+
+**Sem a chave**, junte o TRIPLO da `quantidade` em candidatas, variando as fontes:
 
 1. **Google Maps** (busque `<segmento> em <cidade>` e variações por bairro e
    sinônimos do segmento). O Maps mostra empresa que está funcionando agora,
@@ -43,8 +57,11 @@ Junte o TRIPLO da `quantidade` em candidatas, variando as fontes:
 
 Para cada candidata, nesta ordem:
 
-1. Rodapé do site, página de contato, "política de privacidade", "trocas e
-   devoluções" ou nota da loja online. É onde o CNPJ quase sempre aparece.
+1. `python cli.py site <endereço do site>`: lê o site e devolve o CNPJ
+   publicado (com dígito conferido), telefones, WhatsApp, e-mails do domínio,
+   redes e sinais (loja online, pedido pelo WhatsApp, representantes, vagas).
+   No envio o código faz isso sozinho: se você deixar `cnpj` vazio e o site
+   publicar, ele acha.
 2. Se não achar: busque `"<nome da empresa>" CNPJ <cidade>` e aceite só se a
    página mostrar o mesmo endereço ou telefone da empresa.
 3. Guarde em `cnpj_source` o endereço da página onde viu o CNPJ.
@@ -127,6 +144,10 @@ entram se alguma for reprovada):
     "facebook": "",
     "linkedin": "",
     "google_maps": "",
+    "place_id": "",
+    "google": {"nome": "", "endereco": "", "cep": "", "telefone": "", "categoria": "",
+               "nota": 4.6, "avaliacoes": 128, "horario": ["segunda-feira: 08:00–18:00"],
+               "comentarios": [{"nota": 5, "quando": "há 2 meses", "texto": "..."}]},
     "rating": 4.6,
     "reviews": 128,
     "hours": "",
@@ -141,6 +162,12 @@ entram se alguma for reprovada):
   }
 ]
 ```
+
+`place_id` vem do `descobrir` (com chave). Sem chave, preencha `google` com o
+que a ficha do Google Maps mostra (nome, endereço com CEP, telefone,
+categoria, nota, avaliações, horário e até 3 comentários de clientes, sem o
+nome de quem escreveu). O CEP do Google igual ao da Receita conta como prova
+de que o CNPJ é da empresa.
 
 Primeiro confira, sem criar nada:
 

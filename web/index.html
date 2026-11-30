@@ -27,6 +27,8 @@
         <label>Endereço da base<input id="c-url" placeholder="https://suaempresa.odoo.com" autocomplete="off"></label>
         <label>Chave de API<input id="c-chave" type="password" placeholder="Cole a chave aqui" autocomplete="off">
           <small id="c-chave-ok"></small></label>
+        <label>Chave do Google Maps (opcional)<input id="c-google" type="password" placeholder="AIza…" autocomplete="off">
+          <small id="c-google-ok">Liga a busca por localização no Google: nota, avaliações, horário e se a empresa está funcionando. Sem ela, a rotina busca só pela web.</small></label>
         <div class="acoes"><button class="btn" id="c-salvar">Salvar e testar</button></div>
         <ul class="passos" id="c-passos"></ul>
       </div>
@@ -38,6 +40,14 @@
           <li>Copie a chave e cole acima. Ela aparece uma vez só.</li>
         </ol>
         <small>Use um usuário com acesso de vendas. A chave fica só neste computador, em <code>dados/config.json</code>.</small>
+      </div>
+      <div class="card dica">
+        <b>E a chave do Google Maps?</b>
+        <ol>
+          <li>Em <b>console.cloud.google.com</b>, crie um projeto e ative a <b>Places API (New)</b>.</li>
+          <li>Em <b>Credenciais</b>, crie uma <b>chave de API</b> e restrinja à Places API.</li>
+          <li>Cole acima. O Google pede um cartão, mas a cota grátis do mês cobre 1.000 buscas (20 empresas cada) e 1.000 fichas com avaliações.</li>
+        </ol>
       </div>
     </section>
 
@@ -54,6 +64,14 @@
           <label>Cidade<input id="p-cidade" placeholder="Curitiba - PR, São José dos Pinhais - PR"></label>
         </div>
         <label>Segmento: que tipo de empresa buscar<input id="p-segmento" placeholder="distribuidoras e atacadistas de alimentos"></label>
+        <div class="col3">
+          <label>Perto de (opcional)<input id="p-local" placeholder="Barão Geraldo, Campinas - SP">
+            <small>Bairro ou endereço que vira o centro da busca. Vazio = centro da cidade.</small></label>
+          <label>Raio (km)<input id="p-raio" type="number" min="1" max="50" value="15">
+            <small>Até onde buscar a partir do centro.</small></label>
+          <label>Como buscar no Google Maps (opcional)<input id="p-termos" placeholder="distribuidora de alimentos, atacado de bebidas">
+            <small>Uma busca por termo, separados por vírgula. Vazio = o segmento.</small></label>
+        </div>
         <label>O que você vende e quais dores resolve<textarea id="p-oferta" rows="3" placeholder="Sistema de gestão com vendas, estoque e WhatsApp juntos. Acaba com pedido redigitado e estoque que não bate."></textarea></label>
 
         <div class="grupo"><b>Sinais de dor para procurar</b><small>A rotina busca evidência destes sinais no site, nas redes e nas avaliações.</small>

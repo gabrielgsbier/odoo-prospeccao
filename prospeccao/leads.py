@@ -22,7 +22,8 @@ import urllib.request
 from datetime import date
 from urllib.parse import urlparse
 
-from . import ficha, receita
+from . import dados, ficha, mapa, receita
+from . import site as leitor_site
 from .odoo import ErroOdoo
 
 SINAIS = {
@@ -154,9 +155,81 @@ def _provas_do_cnpj(empresa, cadastro):
     site = chave_site(empresa.get("website"))
     if site and (cadastro.get("email") or "").endswith("@" + site):
         provas.append("e-mail da Receita no domínio do site")
-    if site and chave_site(empresa.get("cnpj_source")) == site:
+    no_site = [c["valor"] for c in (empresa.get("_site") or {}).get("cnpjs", [])]
+    if cadastro.get("cnpj") in no_site or (site and chave_site(empresa.get("cnpj_source")) == site):
         provas.append("CNPJ publicado no próprio site")
+    google = empresa.get("_google") or {}
+    if google.get("cep") and google["cep"] == re.sub(r"\D", "", (cadastro.get("endereco") or {}).get("cep") or ""):
+        provas.append("CEP do Google igual ao da Receita")
+    if google.get("telefone") and digitos(google["telefone"])[-8:] in {digitos(t)[-8:] for t in cadastro.get("telefones") or []}:
+        provas.append("telefone do Google igual ao da Receita")
     return provas
+
+
+_lidos = {}
+SINAL_DO_SITE = {"whatsapp": "whatsapp", "pedido_whatsapp": "whatsapp", "representantes": "representantes",
+                 "vagas": "vagas", "loja": "canais"}
+
+
+def _enriquecer(empresa, checagens):
+    """Completa com o que o site e o Google publicam. So' preenche o que veio vazio."""
+    empresa = dict(empresa)
+    if empresa.get("place_id") and dados.config().get("google_chave"):
+        try:
+            google = mapa.ficha(dados.config()["google_chave"], empresa["place_id"])
+        except mapa.ErroMapa as erro:
+            checagens.append(("sem_resposta", f"Perfil no Google não respondeu agora: {erro}"))
+            google = None
+        if google:
+            empresa["_google"] = google
+            if google["status"] == "Fechada de vez":
+                raise Pular("fechada de vez segundo o Google")
+            for campo, valor in (("phone", google["telefone"]), ("website", google["site"]),
+                                 ("google_maps", google["maps"]), ("rating", google["nota"]),
+                                 ("reviews", google["avaliacoes"]), ("city", google["cidade"]), ("state", google["uf"])):
+                if valor and not empresa.get(campo):
+                    empresa[campo] = valor
+            checagens.append(("ok" if google["funcionando"] else "aviso",
+                              f"No Google: {google['status'] or 'sem status'}"
+                              + (f", nota {google['nota']} em {google['avaliacoes']} avaliações" if google.get("nota") else "")))
+    if not empresa.get("_google") and isinstance(empresa.get("google"), dict) and empresa["google"].get("nome"):
+        # Perfil do Google lido pela rotina (sem chave): mesmo formato do mapa.py.
+        google = {"status": "", "funcionando": True, "horario": [], "comentarios": [], "avaliacoes": 0} | empresa["google"]
+        google["cep"] = re.sub(r"\D", "", str(google.get("cep") or ""))
+        empresa["_google"] = google
+        for campo, valor in (("phone", google.get("telefone")), ("google_maps", google.get("maps")),
+                             ("rating", google.get("nota")), ("reviews", google.get("avaliacoes"))):
+            if valor and not empresa.get(campo):
+                empresa[campo] = valor
+    if empresa.get("website"):
+        url = empresa["website"]
+        if url not in _lidos:
+            _lidos[url] = leitor_site.ler(url)
+        lido = _lidos[url]
+        if lido["abriu"]:
+            empresa["_site"] = lido
+            if not empresa.get("cnpj") and lido["cnpjs"]:
+                empresa["cnpj"] = lido["cnpjs"][0]["valor"]
+                empresa["cnpj_source"] = lido["cnpjs"][0]["pagina"]
+                checagens.append(("ok", f"CNPJ achado no próprio site ({lido['cnpjs'][0]['pagina']})"))
+            for campo, lista in (("phone", "telefones"), ("whatsapp", "whatsapp"), ("email", "emails")):
+                if not empresa.get(campo) and lido[lista]:
+                    empresa[campo] = lido[lista][0]["valor"]
+            for rede, link in lido["redes"].items():
+                if not empresa.get(rede):
+                    empresa[rede] = link
+            ja = {(ev.get("signal") or "").lower() for ev in empresa.get("evidence") or [] if isinstance(ev, dict)}
+            novas = []
+            for sinal in lido["sinais"]:
+                rotulo = SINAIS.get(SINAL_DO_SITE.get(sinal["sinal"], ""), "Loja online")
+                if sinal["sinal"] == "loja":
+                    rotulo = "Tem loja online"
+                if rotulo.lower() not in ja:
+                    ja.add(rotulo.lower())
+                    novas.append({"signal": rotulo, "detail": f"{sinal['detalhe']}: \"{sinal['trecho']}\"",
+                                  "url": sinal["pagina"]})
+            empresa["evidence"] = list(empresa.get("evidence") or []) + novas
+    return empresa
 
 
 def preparar(odoo, perfil, empresa, conhecido):
@@ -166,6 +239,7 @@ def preparar(odoo, perfil, empresa, conhecido):
         raise Pular("sem nome")
     checagens = []
     cadastro = None
+    empresa = _enriquecer(empresa, checagens)
     numero = receita.limpo(empresa.get("cnpj"))
     if numero:
         if not receita.valido(numero):

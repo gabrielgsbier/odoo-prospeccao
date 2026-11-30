@@ -154,12 +154,56 @@ def _contatos(empresa, cadastro):
         if cadastro.get("email") and cadastro["email"] != (empresa.get("email") or "").lower():
             linhas.append(("E-mail", f'{e(cadastro["email"])} <span class="text-muted small">({AVISO_CONTADOR})</span>'))
     for rotulo, chave in (("Site", "website"), ("Instagram", "instagram"), ("Facebook", "facebook"),
-                          ("LinkedIn", "linkedin"), ("Google Maps", "google_maps")):
+                          ("LinkedIn", "linkedin"), ("YouTube", "youtube"), ("TikTok", "tiktok"),
+                          ("Google Maps", "google_maps")):
         if empresa.get(chave):
             linhas.append((rotulo, _link(empresa[chave], "abrir no mapa" if chave == "google_maps" else None)))
     if empresa.get("hours"):
         linhas.append(("Horário", e(empresa["hours"])))
     return _tabela(linhas)
+
+
+def _sobre(empresa):
+    lido = empresa.get("_site") or {}
+    google = empresa.get("_google") or {}
+    linhas = []
+    if google.get("categoria"):
+        linhas.append(("Categoria no Google", e(google["categoria"])))
+    if google.get("resumo"):
+        linhas.append(("Resumo do Google", e(google["resumo"])))
+    if lido.get("descricao") or lido.get("titulo"):
+        linhas.append(("Como se apresenta no site", e(lido.get("descricao") or lido.get("titulo"))))
+    return _tabela(linhas)
+
+
+def _google(empresa):
+    g = empresa.get("_google") or {}
+    if not g:
+        return ""
+    cor = "success" if g.get("funcionando") else "danger"
+    selos = _selo(g.get("status") or "Sem status", cor)
+    if g.get("nota"):
+        selos += _selo(f"★ {g['nota']} · {g.get('avaliacoes', 0)} avaliações", "warning")
+    if g.get("distancia_km") is not None:
+        selos += _selo(f"{g['distancia_km']} km do centro da busca", "info")
+    linhas = [
+        ("Endereço no Google", e(g.get("endereco") or "")),
+        ("Telefone no Google", e(g.get("telefone") or "")),
+        ("Horário", "<br/>".join(e(h) for h in g.get("horario") or [])),
+        ("Ficha", _link(g.get("maps"), "abrir no Google Maps") if g.get("maps") else ""),
+    ]
+    comentarios = ""
+    if g.get("comentarios"):
+        def item(c):
+            topo = ""
+            if c.get("nota") or c.get("quando"):
+                topo = (f'<span class="text-warning">{"★" * int(c.get("nota") or 0)}</span> '
+                        f'<span class="text-muted small">{e(c.get("quando") or "")}</span><br/>')
+            return f'<li class="mb-1">{topo}"{e(c.get("texto") or "")}"</li>'
+        itens = "".join(item(c) for c in g["comentarios"] if c.get("texto"))
+        if itens:
+            comentarios = f'<div class="small text-muted mt-2 mb-1">O que os clientes dizem</div><ul class="mb-0 ps-3">{itens}</ul>'
+    return f'<div class="mb-2">{selos}</div>{_tabela(linhas)}{comentarios}'
 
 
 def _cadastro(cadastro):
@@ -221,6 +265,8 @@ def montar(empresa, cadastro, checagens, nota, telefone_whatsapp):
         _secao("🎯 Por que ligar", _motivo(empresa)),
         _secao("👤 Com quem falar", _pessoas(empresa, cadastro)),
         _secao("💬 O que dizer", _abordagem(empresa, telefone_whatsapp)),
+        _secao("🏪 Sobre a empresa", _sobre(empresa)),
+        _secao("📍 Perfil no Google", _google(empresa)),
         _secao("📞 Contatos e presença online", _contatos(empresa, cadastro)),
         _secao("🏢 Cadastro na Receita Federal", _cadastro(cadastro)),
         _secao("✅ Conferência automática", _conferencia(checagens)),

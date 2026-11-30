@@ -118,8 +118,15 @@ def nome_confere(nome, cadastro):
     return bool(achado and oficial and achado & oficial)
 
 
+def _nacional(n):
+    """0800/0300 e 4004/3003: numeros de empresa sem DDD."""
+    return bool(re.fullmatch(r"0[358]00\d{6,7}|[34]00[0-9]\d{4}", n))
+
+
 def telefone_formatado(numero):
     n = re.sub(r"\D", "", str(numero or ""))
+    if _nacional(n):
+        return f"{n[:4]} {n[4:7]} {n[7:]}" if n.startswith("0") else f"{n[:4]}-{n[4:]}"
     if n.startswith("55") and len(n) in (12, 13):
         n = n[2:]
     if len(n) == 11:
@@ -131,6 +138,8 @@ def telefone_formatado(numero):
 
 def telefone_valido(numero):
     n = re.sub(r"\D", "", str(numero or ""))
+    if _nacional(n):
+        return True
     if n.startswith("55") and len(n) in (12, 13):
         n = n[2:]
     if len(n) not in (10, 11) or int(n[:2]) not in DDDS:

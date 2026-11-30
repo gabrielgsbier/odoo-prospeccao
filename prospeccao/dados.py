@@ -40,7 +40,7 @@ def config():
     return _ler("config.json", {"url": "", "banco": "", "chave": ""})
 
 
-def salvar_config(url, chave):
+def salvar_config(url, chave, google=None):
     atual = config()
     url = (url or "").strip().rstrip("/")
     if url != atual.get("url"):
@@ -48,6 +48,10 @@ def salvar_config(url, chave):
     atual["url"] = url
     if chave:  # vazio na tela = manter a chave guardada
         atual["chave"] = chave.strip()
+    if google == "-":  # apagar a chave do Google
+        atual["google_chave"] = ""
+    elif google:
+        atual["google_chave"] = google.strip()
     _gravar("config.json", atual)
     return atual
 
@@ -56,8 +60,10 @@ def config_publica():
     """Para a tela: a chave nunca volta inteira, so' o final."""
     atual = config()
     chave = atual.get("chave") or ""
+    google = atual.get("google_chave") or ""
     return {"url": atual.get("url", ""),
-            "chave_final": chave[-4:] if chave else "", "tem_chave": bool(chave)}
+            "chave_final": chave[-4:] if chave else "", "tem_chave": bool(chave),
+            "google_final": google[-4:] if google else "", "tem_google": bool(google)}
 
 
 def guardar_banco(nome):
@@ -74,6 +80,7 @@ PADRAO_PERFIL = {
     "tipo": "opportunity", "portes": ["micro", "pequena"], "sinais": [], "sinais_extra": "",
     "trazer": ["telefone", "email", "site"], "quantidade": 5, "vendedor_id": None, "vendedor_nome": "",
     "marcador": "IA-Prospecção", "exigir_cnpj": True, "cnaes": "",
+    "local": "", "raio_km": 15, "termos": "",
 }
 
 
@@ -90,6 +97,7 @@ def salvar_perfil(dado):
     dado = {chave: dado.get(chave, valor) for chave, valor in PADRAO_PERFIL.items()} | {"id": dado.get("id")}
     dado["quantidade"] = max(1, min(int(dado.get("quantidade") or 5), 50))
     dado["exigir_cnpj"] = bool(dado.get("exigir_cnpj"))
+    dado["raio_km"] = max(1, min(int(dado.get("raio_km") or 15), 50))
     dado["portes"] = ["media" if p == "grande" else p for p in dado.get("portes") or []]
     if not dado["id"]:
         dado["id"] = uuid.uuid4().hex[:8]

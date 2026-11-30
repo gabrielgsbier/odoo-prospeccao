@@ -20,7 +20,8 @@ Uma tela local que transforma o Claude do seu computador num **pesquisador de cl
 para o CRM do Odoo 19. Você diz o que vende e quem quer encontrar. Todo dia ele busca
 empresas na web e cria as oportunidades no Odoo, prontas para o vendedor ligar.
 
-- 🔎 **Encontra** empresas do segmento e da cidade, no Google Maps, nos sites e nas redes.
+- 📍 **Busca por localização** no Google (Perfil da Empresa): nota, avaliações, horário, categoria e se está funcionando.
+- 🌐 **Lê o site** de cada empresa: CNPJ publicado, telefones, WhatsApp, e-mail, redes e sinais (loja online, pedido pelo WhatsApp, vagas).
 - 🏛️ **Confere na Receita Federal**: CNPJ ativo, cidade, porte, atividade (CNAE), abertura e **sócios**.
 - 🎯 **Qualifica** pelos sinais de dor que você escolheu, com a evidência e o link de onde viu.
 - 📨 **Entrega no CRM** uma ficha completa: quem decide, mensagem pronta, contatos, cadastro oficial e a atividade "Primeiro contato".
@@ -33,9 +34,9 @@ empresas na web e cria as oportunidades no Odoo, prontas para o vendedor ligar.
 ```mermaid
 flowchart LR
     A["🖥️ Tela local<br/>perfis de busca"] --> B["🤖 Claude<br/>tarefa diária às 6h"]
-    B --> C["🌐 Web<br/>Maps, sites, redes"]
-    C --> B
-    B --> D["🐍 cli.py<br/>confere tudo"]
+    B --> D["🐍 cli.py<br/>busca e confere"]
+    G["📍 Google<br/>perfil da empresa"] --> D
+    S["🌐 Site da empresa<br/>CNPJ, contatos, sinais"] --> D
     R["🏛️ Receita Federal<br/>CNPJ, sócios, CNAE"] --> D
     D --> E["🟣 Odoo 19<br/>API JSON-2"]
     E --> F["✅ Oportunidade<br/>com ficha completa"]
@@ -47,7 +48,8 @@ flowchart LR
 |---|---|
 | CNPJ existe e está ativo | dígito verificador (inclusive o CNPJ alfanumérico) e consulta na Receita (BrasilAPI, com reserva na Minha Receita e na CNPJá) |
 | É do perfil | cidade, porte e atividade (CNAE) iguais aos do cadastro oficial |
-| É a mesma empresa | nome igual à razão social ou ao nome fantasia; se não, telefone igual ao da Receita ou CNPJ publicado no próprio site |
+| É a mesma empresa | nome igual à razão social ou ao nome fantasia; se não, telefone ou CEP do Google iguais aos da Receita, ou CNPJ publicado no próprio site |
+| Está funcionando | status no Google (fechada de vez não entra) e site abrindo |
 | Não está no Odoo | mesmo CNPJ, outra filial, site, telefone ou nome na cidade |
 | Contato presta | DDD e formato do telefone, e-mail válido, site abrindo; o que falha não vai para os campos |
 
@@ -70,6 +72,9 @@ Antes de enviar, `python cli.py conferir` mostra quem entra e por que as outras 
 
 > A chave de API sai do Odoo em **Preferências → Segurança da conta → Nova chave de API**.
 > Use um usuário com acesso de vendas.
+>
+> **Opcional:** uma chave do Google Maps (Places API) liga a busca por localização, com bairro de referência e raio em km.
+> A cota grátis do Google cobre 1.000 buscas (20 empresas cada) e 1.000 fichas com avaliações por mês.
 
 ## O que chega no Odoo
 
@@ -98,6 +103,9 @@ cli.py                     comandos que a rotina diária usa
 ROTINA.md                  o passo a passo que o Claude segue
 prospeccao/odoo.py         cliente da API JSON-2 do Odoo
 prospeccao/receita.py      consulta e regras do CNPJ na Receita Federal
+prospeccao/mapa.py         busca por localização no Google (Places API)
+prospeccao/site.py         leitura do site: CNPJ, contatos, redes e sinais
+prospeccao/descobrir.py    funil Google, site, CNPJ e Receita em código
 prospeccao/leads.py        conferência, duplicados e criação no CRM
 prospeccao/ficha.py        a ficha que vai nas notas da oportunidade
 ```

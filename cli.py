@@ -1,6 +1,8 @@
 """Comandos que a rotina diaria (Claude) usa. Ver ROTINA.md.
 
   python cli.py perfis                          -> perfis ativos + empresas ja' no Odoo (JSON)
+  python cli.py descobrir <perfil_id>           -> busca no Google por localizacao e ja' confere site e Receita
+  python cli.py site <endereco>                 -> CNPJ, contatos, redes e sinais publicados no site
   python cli.py cnpj <numero> [perfil_id]       -> cadastro na Receita e se passa no perfil
   python cli.py conferir <perfil_id> <arquivo>  -> confere o arquivo sem criar nada
   python cli.py enviar <perfil_id> <arquivo>    -> confere e cria as oportunidades
@@ -8,9 +10,11 @@
 """
 
 import json
+import os
 import sys
 
-from prospeccao import ErroOdoo, conectar, dados, leads, receita
+from prospeccao import ErroOdoo, conectar, dados, descobrir, leads, mapa, receita
+from prospeccao import site as leitor_site
 
 
 def saida(valor):
@@ -51,6 +55,8 @@ def main(argv):
         raise SystemExit(__doc__)
     if argv[0] == "cnpj" and len(argv) in (2, 3):
         return saida(cnpj(*argv[1:]))
+    if argv[0] == "site" and len(argv) == 2:
+        return saida(leitor_site.ler(argv[1]))
     try:
         odoo = conectar()
         if argv[0] == "testar":
@@ -64,6 +70,19 @@ def main(argv):
                 p["portes_texto"] = [leads.PORTES.get(t, t) for t in p.get("portes", [])]
             saida({"perfis": ativos, "nomes_conhecidos": sorted(n.split("|")[0] for n in conhecido["nomes"])[:3000],
                    "sites_conhecidos": sorted(conhecido["sites"])[:3000]})
+        elif argv[0] == "descobrir" and len(argv) == 2:
+            perfil = _perfil(argv[1])
+            try:
+                resultado = descobrir.candidatas(odoo, perfil)
+            except mapa.ErroMapa as erro:
+                raise SystemExit(f"ERRO: {erro}")
+            os.makedirs(dados.SAIDA, exist_ok=True)
+            arquivo = os.path.join(dados.SAIDA, f"{resultado['data']}-{perfil['id']}-candidatas.json")
+            with open(arquivo, "w", encoding="utf-8") as aberto:
+                json.dump(resultado, aberto, ensure_ascii=False, indent=1)
+            prontas = [c for c in resultado["candidatas"] if c["pronta"]]
+            saida({"arquivo": arquivo, "prontas": len(prontas), "sem_cnpj_no_site": len(resultado["candidatas"]) - len(prontas),
+                   "descartadas": len(resultado["descartadas"]), "candidatas": resultado["candidatas"]})
         elif argv[0] in ("conferir", "enviar") and len(argv) == 3:
             perfil = _perfil(argv[1])
             resultado = leads.enviar(odoo, perfil, _empresas(argv[2]), simular=argv[0] == "conferir")
