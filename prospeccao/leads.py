@@ -361,7 +361,13 @@ def _decisor(empresa, cadastro):
         for socio in socios:
             if palavra in (socio.get("qualificacao") or "").lower():
                 return socio["nome"], socio["qualificacao"]
-    return (socios[0]["nome"], socios[0].get("qualificacao") or "") if socios else ("", "")
+    if socios:
+        return socios[0]["nome"], socios[0].get("qualificacao") or ""
+    # Empresario individual e MEI nao tem quadro de socios: o dono e' a propria razao social.
+    if cadastro and ("individual" in (cadastro.get("natureza") or "").lower() or cadastro.get("mei")):
+        nome = re.sub(r"^\d[\d.]*\s+", "", cadastro.get("razao_social") or "")  # MEI vem como "12.345.678 NOME"
+        return receita.nome_proprio(nome), "Titular"
+    return "", ""
 
 
 def _valores(odoo, perfil, pronto, ids):
