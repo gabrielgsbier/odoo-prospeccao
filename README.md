@@ -69,7 +69,7 @@ Antes de enviar, `python cli.py conferir` mostra quem entra e por que as outras 
 
 | | |
 |---|---|
-| **1. Conexão**<br/>Endereço da base e uma chave de API. Só isso.<br/><img src="docs/conexao.png" width="400"> | **2. Perfis**<br/>Segmento, cidade, sinais de dor, porte e CNAE da Receita.<br/><img src="docs/perfis.png" width="400"> |
+| **1. Conexão**<br/>Endereço da base e uma chave de API. Só isso.<br/><img src="docs/conexao.png" width="400"> | **2. Perfis**<br/>Segmento, cidade, raio no mapa, seus diferenciais e sinais de dor.<br/><img src="docs/perfis.png" width="400"> |
 | **3. Agendar**<br/>Copie o texto e crie a tarefa diária no app Claude.<br/><img src="docs/agendar.png" width="400"> | **4. Resultados**<br/>O que chegou no Odoo, com link para abrir.<br/><img src="docs/resultados.png" width="400"> |
 
 > A chave de API sai do Odoo em **Preferências → Segurança da conta → Nova chave de API**.
@@ -84,7 +84,8 @@ Os campos do CRM vêm preenchidos: empresa (razão social), quem decide e o carg
 e-mail, site, endereço completo com CEP, estado, estrelas, marcador, vendedor e a origem
 "Prospecção automática". Nas notas, a ficha:
 
-<div align="center"><img src="docs/ficha.png" alt="Ficha da empresa dentro da oportunidade no Odoo" width="640"></div>
+<div align="center"><img src="docs/ficha.png" alt="Ficha da empresa dentro da oportunidade no Odoo" width="680">
+<br/><sub>Empresa fictícia. <a href="docs/ficha-completa.png">Ver a ficha completa</a> (perfil no Google, contatos, Receita Federal e conferência).</sub></div>
 
 Para o vendedor, fica uma atividade **Primeiro contato** para hoje, com o nome de quem procurar.
 
