@@ -126,15 +126,63 @@ def _pessoas(empresa, cadastro):
 
 def _abordagem(empresa, telefone_whatsapp):
     partes = []
+    if empresa.get("positioning"):
+        partes.append(f'<div class="alert alert-info py-2 mb-2"><b>Posicionamento:</b> {_texto(empresa["positioning"])}</div>')
     link = whatsapp(telefone_whatsapp, empresa.get("message_whatsapp"))
     if empresa.get("message_whatsapp"):
         botao = (f'<p class="mb-2"><a class="btn btn-success btn-sm" href="{e(link)}" target="_blank" rel="noopener">'
                  f'Abrir o WhatsApp com a mensagem pronta</a></p>') if link else ""
-        partes.append(f'<div class="small text-muted mb-1">WhatsApp</div>'
+        partes.append(f'<div class="small text-muted mb-1">Mensagem de abertura (WhatsApp)</div>'
                       f'<blockquote class="border-start border-3 border-success ps-3 mb-2">{_texto(empresa["message_whatsapp"])}</blockquote>{botao}')
     if empresa.get("message_email"):
         partes.append(f'<div class="small text-muted mb-1">E-mail</div>'
                       f'<blockquote class="border-start border-3 border-primary ps-3 mb-0">{_texto(empresa["message_email"])}</blockquote>')
+    return "".join(partes)
+
+
+def roteiro(empresa):
+    """Caminhos validos do 'se o cliente responder...' (cada um com situacao e resposta)."""
+    return [p for p in empresa.get("playbook") or []
+            if isinstance(p, dict) and (p.get("when") or "").strip() and (p.get("reply") or "").strip()]
+
+
+def _roteiro(empresa):
+    itens = []
+    for numero, passo in enumerate(roteiro(empresa), 1):
+        proximo = (f'<div class="small mt-1"><b>Próximo passo:</b> {_texto(passo["next"])}</div>'
+                   if passo.get("next") else "")
+        itens.append(
+            f'<div class="border rounded p-2 mb-2"><div><b>{numero}. Se {_texto(passo["when"])}</b></div>'
+            f'<blockquote class="border-start border-3 border-secondary ps-3 my-1">{_texto(passo["reply"])}</blockquote>'
+            f'{proximo}</div>')
+    return "".join(itens)
+
+
+def _avaliacoes(empresa):
+    g = empresa.get("_google") or {}
+    melhores, piores = list(g.get("melhores") or []), list(g.get("piores") or [])
+    for c in g.get("comentarios") or []:  # formato antigo: separa pela nota
+        (piores if c.get("nota") and int(c["nota"]) <= 3 else melhores).append(c)
+
+    def item(c):
+        topo = ""
+        if c.get("nota") or c.get("quando"):
+            topo = (f'<span class="text-warning">{"★" * int(c.get("nota") or 0)}{"☆" * (5 - int(c.get("nota") or 0)) if c.get("nota") else ""}</span> '
+                    f'<span class="text-muted small">{e(c.get("quando") or "")}</span><br/>')
+        return f'<li class="mb-2">{topo}"{e(c.get("texto") or "")}"</li>'
+
+    def lista(titulo, comentarios):
+        itens = "".join(item(c) for c in comentarios[:5] if c.get("texto"))
+        return (f'<div class="small fw-bold mb-1">{titulo}</div><ul class="mb-2 ps-3 small">{itens}</ul>' if itens else "")
+
+    partes = []
+    if empresa.get("weak_points"):
+        partes.append(f'<div class="alert alert-warning py-2 mb-2"><b>Onde estão falhando:</b> {_texto(empresa["weak_points"])}</div>')
+    colunas = [lista("👎 Piores avaliações", piores), lista("👍 Melhores avaliações", melhores)]
+    colunas = [c for c in colunas if c]
+    if colunas:
+        largura = "col-md-6" if len(colunas) == 2 else "col-12"
+        partes.append('<div class="row">' + "".join(f'<div class="{largura}">{c}</div>' for c in colunas) + "</div>")
     return "".join(partes)
 
 
@@ -192,18 +240,7 @@ def _google(empresa):
         ("Horário", "<br/>".join(e(h) for h in g.get("horario") or [])),
         ("Ficha", _link(g.get("maps"), "abrir no Google Maps") if g.get("maps") else ""),
     ]
-    comentarios = ""
-    if g.get("comentarios"):
-        def item(c):
-            topo = ""
-            if c.get("nota") or c.get("quando"):
-                topo = (f'<span class="text-warning">{"★" * int(c.get("nota") or 0)}</span> '
-                        f'<span class="text-muted small">{e(c.get("quando") or "")}</span><br/>')
-            return f'<li class="mb-1">{topo}"{e(c.get("texto") or "")}"</li>'
-        itens = "".join(item(c) for c in g["comentarios"] if c.get("texto"))
-        if itens:
-            comentarios = f'<div class="small text-muted mt-2 mb-1">O que os clientes dizem</div><ul class="mb-0 ps-3">{itens}</ul>'
-    return f'<div class="mb-2">{selos}</div>{_tabela(linhas)}{comentarios}'
+    return f'<div class="mb-2">{selos}</div>{_tabela(linhas)}'
 
 
 def _cadastro(cadastro):
@@ -264,7 +301,9 @@ def montar(empresa, cadastro, checagens, nota, telefone_whatsapp):
         _cabecalho(empresa, cadastro, nota),
         _secao("🎯 Por que ligar", _motivo(empresa)),
         _secao("👤 Com quem falar", _pessoas(empresa, cadastro)),
-        _secao("💬 O que dizer", _abordagem(empresa, telefone_whatsapp)),
+        _secao("⭐ O que os clientes dizem no Google", _avaliacoes(empresa)),
+        _secao("💬 Abordagem", _abordagem(empresa, telefone_whatsapp)),
+        _secao("🧭 Se o cliente responder", _roteiro(empresa)),
         _secao("🏪 Sobre a empresa", _sobre(empresa)),
         _secao("📍 Perfil no Google", _google(empresa)),
         _secao("📞 Contatos e presença online", _contatos(empresa, cadastro)),

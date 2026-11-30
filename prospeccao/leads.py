@@ -194,7 +194,8 @@ def _enriquecer(empresa, checagens):
                               + (f", nota {google['nota']} em {google['avaliacoes']} avaliações" if google.get("nota") else "")))
     if not empresa.get("_google") and isinstance(empresa.get("google"), dict) and empresa["google"].get("nome"):
         # Perfil do Google lido pela rotina (sem chave): mesmo formato do mapa.py.
-        google = {"status": "", "funcionando": True, "horario": [], "comentarios": [], "avaliacoes": 0} | empresa["google"]
+        google = {"status": "", "funcionando": True, "horario": [], "comentarios": [], "melhores": [], "piores": [],
+                  "avaliacoes": 0} | empresa["google"]
         google["cep"] = re.sub(r"\D", "", str(google.get("cep") or ""))
         empresa["_google"] = google
         for campo, valor in (("phone", google.get("telefone")), ("google_maps", google.get("maps")),
@@ -226,7 +227,8 @@ def _enriquecer(empresa, checagens):
                     rotulo = "Tem loja online"
                 if rotulo.lower() not in ja:
                     ja.add(rotulo.lower())
-                    novas.append({"signal": rotulo, "detail": f"{sinal['detalhe']}: \"{sinal['trecho']}\"",
+                    detalhe = sinal["detalhe"] if sinal["sinal"] in ("loja", "whatsapp") else f"{sinal['detalhe']}: \"{sinal['trecho']}\""
+                    novas.append({"signal": rotulo, "detail": detalhe,
                                   "url": sinal["pagina"]})
             empresa["evidence"] = list(empresa.get("evidence") or []) + novas
     return empresa
@@ -313,6 +315,11 @@ def preparar(odoo, perfil, empresa, conhecido):
                                    "sem_resposta": "Site não respondeu a tempo: confira"}[estado]))
         if estado == "falha":
             empresa["website"] = ""
+    if not empresa.get("message_whatsapp"):
+        checagens.append(("aviso", "Sem mensagem de abertura"))
+    caminhos = len(ficha.roteiro(empresa))
+    if caminhos < 3:
+        checagens.append(("aviso", f"Roteiro com {caminhos} caminho(s): o padrão é 3 ou mais para quando o cliente responder"))
     if not any(empresa.get(c) for c in ("phone", "whatsapp", "email", "website")) and not (cadastro or {}).get("telefones"):
         raise Pular("nenhum contato público válido")
 

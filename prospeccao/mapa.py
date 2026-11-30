@@ -117,10 +117,12 @@ def _normalizar(lugar, ponto=None):
         empresa["distancia_km"] = distancia_km(ponto, coordenada)
     if lugar.get("reviews"):
         # So' nota, quando e um trecho do texto: sem nome de quem avaliou.
-        empresa["comentarios"] = [{
+        todos = [{
             "nota": r.get("rating"), "quando": r.get("relativePublishTimeDescription", ""),
             "texto": re.sub(r"\s+", " ", ((r.get("text") or r.get("originalText") or {}).get("text") or ""))[:280],
-        } for r in lugar["reviews"][:5]]
+        } for r in lugar["reviews"]]
+        empresa["melhores"] = [c for c in todos if (c["nota"] or 0) >= 4][:5]
+        empresa["piores"] = [c for c in todos if c["nota"] and c["nota"] <= 3][:5]
     return empresa
 
 
