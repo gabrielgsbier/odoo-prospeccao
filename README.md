@@ -24,6 +24,8 @@ empresas na web e cria as oportunidades no Odoo, prontas para o vendedor ligar.
 - 🌐 **Lê o site** de cada empresa: CNPJ publicado, telefones, WhatsApp, e-mail, redes e sinais (loja online, pedido pelo WhatsApp, vagas).
 - 🏛️ **Confere na Receita Federal**: CNPJ ativo, cidade, porte, atividade (CNAE), abertura e **sócios**.
 - 🎯 **Qualifica** pelos sinais de dor que você escolheu, com a evidência e o link de onde viu.
+- ⭐ **Lê as avaliações do Google**: até 5 melhores e 5 piores, e resume onde a empresa está falhando.
+- 🧭 **Prepara a conversa**: posicionamento, abertura focada na dor e 3 ou mais caminhos para quando o cliente responder.
 - 📨 **Entrega no CRM** uma ficha completa: quem decide, mensagem pronta, contatos, cadastro oficial e a atividade "Primeiro contato".
 
 **Sem custo extra:** a pesquisa roda na sua assinatura do Claude.

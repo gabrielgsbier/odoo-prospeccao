@@ -97,6 +97,25 @@ do Google Maps e, se houver, o LinkedIn da empresa. Traga:
   e o endereço. Ex.: botão "faça seu pedido pelo WhatsApp"; avaliação
   reclamando de atraso; vaga de vendedor externo.
 
+## 4b. Avaliações no Google: onde a empresa está falhando
+
+Na ficha da empresa no Google Maps (navegador), abra a aba **Avaliações**.
+Com a conta Google conectada no navegador, use **Ordenar**: "Classificação
+mais alta" para as 5 melhores e "Classificação mais baixa" para as 5 piores.
+Sem conta conectada, o Google mostra só as mais relevantes: separe pelas
+estrelas (4 e 5 são melhores; 1 a 3 são piores). Traga até 5 de cada; se não
+houver, traga menos ou nenhuma. Nunca invente.
+
+- Copie o texto como está (até 400 caracteres), com a nota e o "há quanto
+  tempo". Sem o nome de quem escreveu, e descarte avaliação com telefone ou
+  dado pessoal.
+- Desconfie de reclamação que não combina com o que a empresa vende (ex.: um
+  produto que ela não faz): pode ser golpe usando o nome. Não trate como falha
+  dela; vira um alerta útil na abordagem.
+- `weak_points`: em 2 ou 3 frases, onde ela está falhando segundo os clientes
+  e o que é elogiado. Sem piores avaliações, diga isso e aponte o risco do
+  negócio (ex.: depender do dono, crescer sem perder o padrão).
+
 ## 5. Qualificar e escrever
 
 - `fit`: uma frase de por que ela combina com a `oferta`.
@@ -104,10 +123,19 @@ do Google Maps e, se houver, o LinkedIn da empresa. Traga:
   evidências. Sem evidência, diga que é suposição.
 - `score`: 3 = encaixe claro e dor com evidência; 2 = encaixe bom, dor
   suposta; 1 = encaixe fraco (só entra se faltar empresa).
-- `message_whatsapp`: no máximo 4 linhas curtas, pelo primeiro nome de quem
-  decide se souber. Cite algo ESPECÍFICO da empresa, conecte com a dor, a
-  solução em uma frase e UMA pergunta simples. Última linha: "Se não fizer
-  sentido, é só me avisar que não envio mais."
+- `positioning`: em uma ou duas frases, o ângulo da conversa: qual dor atacar,
+  o que elogiar e o que evitar dizer.
+- `message_whatsapp` (abertura): SEMPRE sobre a dor. No máximo 4 linhas
+  curtas, pelo primeiro nome de quem decide se souber: algo ESPECÍFICO que
+  você viu (avaliação, site, operação), a dor que isso causa e UMA pergunta
+  fácil de responder sobre como fazem hoje. Não venda na primeira mensagem.
+  Última linha: "Se não fizer sentido, é só me avisar que não envio mais."
+- `playbook`: pelo menos 3 caminhos para quando o cliente responder, cada um
+  com `when` (a situação), `reply` (o que responder, pronto para copiar) e
+  `next` (o próximo passo do vendedor). Cubra: a resposta mais provável à
+  pergunta da abertura, a objeção mais provável ("já tenho sistema", "foi
+  pontual"), o pedido de preço e o silêncio de 2 dias úteis. Escreva para um
+  vendedor novo conseguir seguir sem precisar pensar.
 - `message_email`: primeira linha "Assunto: ...", depois até 120 palavras,
   mesma lógica e mesma frase final.
 
@@ -147,7 +175,16 @@ entram se alguma for reprovada):
     "place_id": "",
     "google": {"nome": "", "endereco": "", "cep": "", "telefone": "", "categoria": "",
                "nota": 4.6, "avaliacoes": 128, "horario": ["segunda-feira: 08:00–18:00"],
-               "comentarios": [{"nota": 5, "quando": "há 2 meses", "texto": "..."}]},
+               "melhores": [{"nota": 5, "quando": "há 2 meses", "texto": "..."}],
+               "piores": [{"nota": 1, "quando": "há 3 meses", "texto": "..."}]},
+    "weak_points": "...",
+    "positioning": "...",
+    "playbook": [
+      {"when": "disser que já tem sistema", "reply": "...", "next": "..."},
+      {"when": "mostrar interesse", "reply": "...", "next": "..."},
+      {"when": "perguntar o preço", "reply": "...", "next": "..."},
+      {"when": "não responder em 2 dias úteis", "reply": "...", "next": "..."}
+    ],
     "rating": 4.6,
     "reviews": 128,
     "hours": "",
